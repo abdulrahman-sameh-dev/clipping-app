@@ -16,28 +16,27 @@ publishes them to YouTube (and Facebook Reels) on a schedule. Everything runs lo
 - Never change a default (framing, quality, captions, publishing, cadence) without the before/after check in §2.
 - Keep the diff small and explain every changed default in the commit message.
 
-## 1. Framing: vertical output is full-frame crop
+## 1. Framing: default is crop, blur stays selectable
 
-The single rule that matters most:
+Decision by the owner (Dec 1, 2026): the default for vertical output is **crop**, and the user can still choose
+another fit at extraction time. The owner chose blur by hand in the UI for earlier clips, so the look difference
+was a choice, not a bug.
 
-- A vertical clip (1080x1920) made from a landscape source is **crop**: fill the frame with
+- The default for a vertical clip (1080x1920) made from a landscape source is **crop**: fill the frame with
   `scale=...:force_original_aspect_ratio=increase,crop=W:H`. The subject fills the screen.
-- `fit=blur` (blurred duplicate behind a small centred video) and `fit=pad` (black bars) are **opt-in per
-  request only**. No code path may pick them automatically, ever.
-- One source of truth for the default: `default_fit` in `config/clips.json`. Nothing else may decide the
-  effective fit. Today `auto_vertical_fit: true` + `vertical_landscape_fit: "blur"` silently overrides
-  `default_fit: "crop"` for every landscape-to-vertical render, and that is why the tool has two different
-  looks. The fix is `auto_vertical_fit: false` (or `vertical_landscape_fit: "crop"`); do not re-introduce an
-  override in `clips/service.py::_fit_for_format`.
-- Every entry point must produce the same look with the same input: web UI, `clipping-ai render-clips`, the
-  HTTP API, and any batch or pipeline command. A request that omits `fit` must fall back to `default_fit` in
-  all of them.
-- Guard with a test: render a 16:9 source to vertical through each entry point and assert the filter graph
-  contains `crop=` and never `boxblur`.
+- `fit=blur` (blurred duplicate behind a centred video) and `fit=pad` (black bars) must stay **selectable at
+  extraction time** in the web UI, `clipping-ai render-clips` and the HTTP API. Never remove them.
+- Nothing may switch the fit silently. The effective fit is the explicit request value, otherwise `default_fit`
+  in `config/clips.json`. Today `auto_vertical_fit: true` + `vertical_landscape_fit: "blur"` overrides
+  `default_fit: "crop"` when a request omits `fit`. Aligning the code and config with this rule is a separate,
+  planned change (see section 0), not part of this file.
+- Every entry point must give the same look for the same input. A request that omits `fit` falls back to
+  `default_fit` everywhere.
+- Guard with a test: render a 16:9 source to vertical with no explicit fit through each entry point and assert
+  the filter graph contains `crop=`; with `fit=blur` it contains `boxblur`.
 
-Why: the channel's look changed from full-frame to blurred letterbox in its second week and the view counts
-collapsed at the same time. Two blurred clips still got views, so the look is not proven to be the only cause,
-but a tool that silently changes the look between two commands is not acceptable either way.
+Why crop: vertical clips look cleaner and less template-like when the subject fills the frame. This is a
+judgement, not a proven fact. If views and retention data say otherwise, change the default and record it.
 
 ## 2. Verify the output with your eyes before it ships
 
@@ -98,7 +97,7 @@ but a tool that silently changes the look between two commands is not acceptable
 ## 9. Known traps
 
 - `auto_vertical_fit` / `vertical_landscape_fit` (`clips/config.py`, `clips/service.py::_fit_for_format`):
-  silently overrides `default_fit` for landscape sources rendered to vertical.
+  overrides `default_fit` for landscape sources rendered to vertical when a request omits `fit`.
 - The web UI always sends an explicit `fit`; the CLI and the API do not. Same tool, two looks.
 - `config/local/clips.json` is gitignored and wins over the repo config.
 - `graphify-out/` is generated output. Ignore it and never commit changes to it.
