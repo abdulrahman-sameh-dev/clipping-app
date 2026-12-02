@@ -714,3 +714,54 @@ def set_video_publish_at(
         if owns:
             client.close()
     return publish_at.isoformat()
+
+
+def cancel_video_schedule(
+    video_id: str,
+    token_provider: Callable[[], str],
+    *,
+    now: datetime,
+    http: httpx.Client | None = None,
+) -> bool:
+    """Take one video off its release schedule: it stays private, `publishAt` is removed.
+
+    Re-reads the video from YouTube first. Only a video that is private with a `publishAt` still
+    in the future is touched. A video that already went public, was never scheduled, or whose
+    time has passed is refused (False), so this can never publish or hide anything."""
+    if not _VIDEO_ID.match(video_id):
+        raise AIError(
+            ErrorCategory.INVALID_REQUEST, "Invalid video id.", provider="youtube", retryable=False
+        )
+    owns = http is None
+    client = http or httpx.Client()
+    try:
+        token = token_provider()
+        current = _get(
+            client, f"{YOUTUBE_API}/videos", token, "video", {"part": "status", "id": video_id}
+        )
+        items = current.get("items") or []
+        if not items:
+            raise AIError(
+                ErrorCategory.NOT_FOUND,
+                "That video was not found on the signed-in channel.",
+                provider="youtube",
+                retryable=False,
+            )
+        status = items[0].get("status", {})
+        when = _parse_when(status.get("publishAt"))
+        if status.get("privacyStatus") != "private" or when is None or when <= now:
+            return False
+        new_status = {k: status[k] for k in _WRITABLE_STATUS if k in status}
+        new_status["privacyStatus"] = "private"
+        _put(
+            client,
+            f"{YOUTUBE_API}/videos",
+            token,
+            "video update",
+            {"part": "status"},
+            {"id": video_id, "status": new_status},
+        )
+        return True
+    finally:
+        if owns:
+            client.close()

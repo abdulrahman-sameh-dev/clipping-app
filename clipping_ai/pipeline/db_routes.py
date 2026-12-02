@@ -33,6 +33,7 @@ class StopBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stopped: bool
+    cancel_scheduled: bool = False
 
 
 def make_db(
@@ -106,6 +107,8 @@ def register_db_routes(
     token_provider: Callable[[str], Callable[[], str]],
     clip_rows: Callable[[Request], list[dict[str, Any]]],
     queue_items: Callable[[], list[dict[str, Any]]],
+    pending_videos: Callable[[], list[dict[str, Any]]],
+    cancel_video: Callable[[str, str], bool],
 ) -> None:
     def state(check: bool) -> dict[str, Any]:
         url = store.db_sheet_url()
@@ -159,6 +162,39 @@ def register_db_routes(
 
     @app.put("/api/pipeline/stop")
     def stop(body: StopBody) -> dict[str, Any]:
+        """Stop only prevents NEW scheduling. Videos already uploaded private with a publishAt
+        stay scheduled on YouTube and go public at that time unless cancelled: they are listed
+        here, and `cancel_scheduled=true` removes their publishAt (they stay private)."""
         store.set_local_stop(body.stopped)
         store.log_event("warn" if body.stopped else "info", "local_stop", None, str(body.stopped))
-        return {"local_stop": store.local_stop()}
+        out: dict[str, Any] = {"local_stop": store.local_stop()}
+        if not body.stopped:
+            return out
+        pending = pending_videos()
+        cancelled: list[str] = []
+        failed: list[dict[str, str]] = []
+        if body.cancel_scheduled:
+            for video in pending:
+                try:
+                    done = cancel_video(video["channel_id"], video["video_id"])
+                except AIError as exc:
+                    failed.append({"video_id": video["video_id"], "error": exc.message})
+                    store.log_event("error", "cancel_failed", video["video_id"], exc.message)
+                    continue
+                if done:
+                    cancelled.append(video["video_id"])
+                    store.log_event("warn", "schedule_cancelled", video["video_id"])
+                else:
+                    failed.append({"video_id": video["video_id"], "error": "not scheduled now"})
+        out.update(
+            {
+                "pending_before": pending,
+                "cancelled": cancelled,
+                "failed": failed,
+                "still_scheduled": [v for v in pending if v["video_id"] not in cancelled],
+                "note": "Stop prevents new scheduling only. Videos already scheduled on YouTube "
+                "still go public at their time. To cancel one by hand: YouTube Studio > Content "
+                "> the video > Visibility > Private (or change the date).",
+            }
+        )
+        return out

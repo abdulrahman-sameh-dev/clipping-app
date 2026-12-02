@@ -110,3 +110,6 @@ def view(store: PipelineStore, data_dir: Path, yt: YouTubeSettings, channel_id: 
         "youtube_channel_title": channel.get("youtube_channel_title"),
         "videos": upcoming,
     }
+
+
+parse_when = _parse

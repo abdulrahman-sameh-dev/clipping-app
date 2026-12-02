@@ -400,6 +400,31 @@ def register_pipeline_routes(
     def queue_items() -> list[dict[str, Any]]:
         return [{"url": i["url"], "status": i["status"]} for i in store.list_items(2000)]
 
+    def pending_videos() -> list[dict[str, Any]]:
+        now = datetime.now().astimezone()
+        out: list[dict[str, Any]] = []
+        for clip_id, record in uploads.load().items():
+            when = schedule.parse_when(record.get("publish_at"))
+            if record.get("video_id") and when is not None and when > now:
+                out.append(
+                    {
+                        "clip_id": clip_id,
+                        "video_id": record["video_id"],
+                        "channel_id": schedule.record_channel(record),
+                        "publish_at": when.isoformat(),
+                        "studio_url": record.get("studio_url"),
+                    }
+                )
+        return out
+
+    def cancel_video(channel_id: str, video_id: str) -> bool:
+        return google.cancel_video_schedule(
+            video_id,
+            token_provider("manage", channel_id),
+            now=datetime.now().astimezone(),
+            http=http_client,
+        )
+
     register_db_routes(
         app,
         store=store,
@@ -418,6 +443,8 @@ def register_pipeline_routes(
             for r in clip_rows(request)
         ],
         queue_items=queue_items,
+        pending_videos=pending_videos,
+        cancel_video=cancel_video,
     )
 
     @app.get("/api/pipeline/source")

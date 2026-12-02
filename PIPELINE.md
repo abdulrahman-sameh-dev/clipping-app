@@ -213,3 +213,28 @@ time), with a stop button, pre-publish checks and the paused default. This repla
 "private-first, nothing public without a human review" rule in `AGENTS.md` sections 2, 4 and 8
 for this pipeline. Disputed-fatwa content is excluded. The "no music" check is a metadata and
 transcript heuristic only; there is no audio classifier.
+
+## What Stop does (and does not do)
+
+- **Stop** (UI button, `PUT /api/pipeline/stop`) blocks NEW scheduling and the background worker.
+- It does **not** change videos already uploaded private with a `publishAt`: YouTube still makes
+  them public at that time. The Stop response lists them (`still_scheduled`) with the manual
+  route: YouTube Studio > Content > the video > Visibility > Private (or change the date).
+- `cancel_scheduled=true` also removes `publishAt` from each pending video (it stays private).
+  The tool re-reads each video on YouTube first and only touches one that is private with a
+  future `publishAt`; a video already public or overdue is never touched. It needs the
+  "Edit scheduled times" (`manage`) sign-in.
+- An overdue or past `publishAt` can never be set by this tool: moves to a past time are refused,
+  because YouTube would publish at once.
+
+## Enable checklist (before turning the background worker on)
+
+1. Tunnel + Access (or another login in front of the API) and `CLIPPING_AI_API_TOKEN` set.
+2. `sheets_write`, `upload`, `manage` and `analytics` sign-ins done; both sheet links saved.
+3. Settings `paused=FALSE` set deliberately. Default is TRUE.
+4. The disputed-fatwa and banned keyword list reviewed and approved by the owner.
+5. The three source names are an allow-list of the owner's choice, not permission from the
+   creators. Giving credit does not give rights. Re-cutting without permission carries copyright
+   and monetization risk (reuse-based content may be demonetized or claimed); that risk is the
+   owner's and is separate from every check here.
+6. Stop tested once with a scheduled video (`cancel_scheduled`) on a throwaway upload.
