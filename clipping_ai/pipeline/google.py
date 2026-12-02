@@ -29,6 +29,9 @@ from clipping_ai.youtube import auth
 from clipping_ai.youtube.config import YouTubeSettings
 
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly"
+# Read and write cells of the user's Sheets. Used only for the "Clipping DB" sheet (events,
+# analytics, clip states). It cannot see other Drive files, only sheets the user points at.
+SHEETS_WRITE_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
 YOUTUBE_READ_SCOPE = "https://www.googleapis.com/auth/youtube.readonly"
 UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
@@ -39,11 +42,15 @@ MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
 # tool can see what is already scheduled. "upload" is the only scope that can publish.
 SCOPES = {
     "sheets": SHEETS_SCOPE,
+    "sheets_write": SHEETS_WRITE_SCOPE,
     "analytics": f"{ANALYTICS_SCOPE} {YOUTUBE_READ_SCOPE}",
     "upload": UPLOAD_SCOPE,
     "manage": MANAGE_SCOPE,
 }
-GLOBAL_KINDS = {"sheets"}  # one Google account for sheets; analytics and upload are per channel
+GLOBAL_KINDS = {
+    "sheets",
+    "sheets_write",
+}  # one Google account for sheets; analytics and upload are per channel
 DEFAULT_CHANNEL = "default"
 SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets"
 ANALYTICS_API = "https://youtubeanalytics.googleapis.com/v2/reports"
@@ -288,6 +295,14 @@ def _google_error(response: httpx.Response, what: str) -> AIError:
     try:
         errors = response.json().get("error", {})
         reason = str(errors.get("status") or errors.get("message") or "")[:120]
+        # Google names the exact cause (for example insufficientPermissions, accessNotConfigured,
+        # SERVICE_DISABLED, forbidden). Showing it tells "API off" from "scope not granted".
+        detail = [str(e.get("reason")) for e in errors.get("errors", []) if e.get("reason")]
+        for item in errors.get("details", []):
+            if isinstance(item, dict) and item.get("reason"):
+                detail.append(str(item["reason"]))
+        if detail:
+            reason = f"{reason}: {', '.join(dict.fromkeys(detail))}"[:200]
     except (ValueError, AttributeError):
         pass
     status = response.status_code
@@ -297,7 +312,8 @@ def _google_error(response: httpx.Response, what: str) -> AIError:
     elif status == 403:
         message = (
             f"Google refused the {what} request. Make sure the API is enabled in your Google "
-            f"Cloud project and this account can open it ({reason or 'forbidden'})."
+            f"Cloud project, the sign-in has the permission, and this account can open it "
+            f"({reason or 'forbidden'})."
         )
         category = ErrorCategory.AUTHENTICATION_FAILED
     elif status == 404:
@@ -455,6 +471,63 @@ def fetch_video_analytics(
         if owns:
             client.close()
     return out
+
+
+def fetch_channel_summary(
+    token_provider: Callable[[], str],
+    *,
+    start: date,
+    end: date,
+    http: httpx.Client | None = None,
+) -> dict[str, Any]:
+    """Channel-level numbers for the signed-in channel (read-only): subscribers and total views
+    from the channel record, views and watch hours for the window from Analytics. A hidden
+    subscriber count comes back as None."""
+    owns = http is None
+    client = http or httpx.Client()
+    try:
+        token = token_provider()
+        mine = _get(
+            client,
+            f"{YOUTUBE_API}/channels",
+            token,
+            "channel",
+            {"part": "statistics", "mine": "true"},
+        )
+        items = mine.get("items") or []
+        if not items:
+            raise AIError(
+                ErrorCategory.NOT_FOUND,
+                "This Google account has no YouTube channel. Pick the channel when you sign in.",
+                provider="youtube",
+                retryable=False,
+            )
+        stats = items[0].get("statistics", {})
+        report = _get(
+            client,
+            ANALYTICS_API,
+            token,
+            "analytics",
+            {
+                "ids": "channel==MINE",
+                "startDate": start.isoformat(),
+                "endDate": end.isoformat(),
+                "metrics": "views,estimatedMinutesWatched",
+            },
+        )
+    finally:
+        if owns:
+            client.close()
+    names = [h.get("name") for h in report.get("columnHeaders", [])]
+    rows = report.get("rows") or [[0] * len(names)]
+    data = dict(zip(names, rows[0], strict=False))
+    hidden = stats.get("hiddenSubscriberCount")
+    return {
+        "subscribers": None if hidden else int(stats.get("subscriberCount") or 0),
+        "total_views": int(stats.get("viewCount") or 0),
+        "views_28d": int(data.get("views") or 0),
+        "watch_hours_28d": round(float(data.get("estimatedMinutesWatched") or 0) / 60, 1),
+    }
 
 
 def _parse_when(value: Any) -> datetime | None:

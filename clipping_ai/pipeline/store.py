@@ -77,6 +77,38 @@ CREATE TABLE IF NOT EXISTS analytics_snapshots (
     window_end TEXT,
     fetched_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    level TEXT NOT NULL,
+    event TEXT NOT NULL,
+    ref TEXT,
+    detail TEXT,
+    synced INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS analytics_history (
+    video_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    clip_id TEXT,
+    views INTEGER NOT NULL DEFAULT 0,
+    minutes_watched REAL NOT NULL DEFAULT 0,
+    avg_view_seconds REAL NOT NULL DEFAULT 0,
+    likes INTEGER NOT NULL DEFAULT 0,
+    comments INTEGER NOT NULL DEFAULT 0,
+    subscribers_gained INTEGER NOT NULL DEFAULT 0,
+    synced INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (video_id, day)
+);
+CREATE TABLE IF NOT EXISTS channel_stats (
+    day TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    subscribers INTEGER,
+    total_views INTEGER,
+    views_28d INTEGER,
+    watch_hours_28d REAL,
+    synced INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, channel_id)
+);
 """
 
 DEFAULT_SETTINGS = {
@@ -84,6 +116,8 @@ DEFAULT_SETTINGS = {
     "publish_hour": "18",
     "publish_minute": "0",
     "per_day": "1",
+    "db_sheet_url": "",
+    "local_stop": "0",
 }
 
 
@@ -424,11 +458,131 @@ class PipelineStore:
                         now,
                     ),
                 )
+                # One dated row per video per day, so trends can be read later. A second
+                # refresh on the same day replaces that day's row.
+                conn.execute(
+                    "INSERT INTO analytics_history (video_id, day, clip_id, views, "
+                    "minutes_watched, avg_view_seconds, likes, comments, subscribers_gained, "
+                    "synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0) "
+                    "ON CONFLICT(video_id, day) DO UPDATE SET clip_id = excluded.clip_id, "
+                    "views = excluded.views, minutes_watched = excluded.minutes_watched, "
+                    "avg_view_seconds = excluded.avg_view_seconds, likes = excluded.likes, "
+                    "comments = excluded.comments, "
+                    "subscribers_gained = excluded.subscribers_gained, synced = 0",
+                    (
+                        r["video_id"],
+                        now[:10],
+                        r.get("clip_id"),
+                        r["views"],
+                        r["minutes_watched"],
+                        r["avg_view_seconds"],
+                        r["likes"],
+                        r["comments"],
+                        r["subscribers_gained"],
+                    ),
+                )
 
     def analytics(self) -> list[dict[str, Any]]:
         with self._session() as conn:
             rows = conn.execute("SELECT * FROM analytics_snapshots ORDER BY views DESC").fetchall()
         return [dict(r) for r in rows]
+
+    # --- events, history, shared sheet ----------------------------------------------------
+
+    def log_event(
+        self, level: str, event: str, ref: str | None = None, detail: str | None = None
+    ) -> None:
+        """Append one line to the activity log. Never pass tokens or secrets: the log is copied
+        to the shared sheet."""
+        with self._session() as conn:
+            conn.execute(
+                "INSERT INTO events (ts, level, event, ref, detail) VALUES (?, ?, ?, ?, ?)",
+                (_now(), level[:10], event[:60], (ref or "")[:300], (detail or "")[:500]),
+            )
+
+    def pending_events(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT * FROM events WHERE synced = 0 ORDER BY id LIMIT ?", (limit,)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def recent_events(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,))
+            return [dict(r) for r in rows.fetchall()]
+
+    def mark_events_synced(self, ids: list[int]) -> None:
+        with self._session() as conn:
+            conn.executemany("UPDATE events SET synced = 1 WHERE id = ?", [(i,) for i in ids])
+
+    def pending_history(self, limit: int = 500) -> list[dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT * FROM analytics_history WHERE synced = 0 ORDER BY day, video_id LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_history_synced(self, keys: list[tuple[str, str]]) -> None:
+        with self._session() as conn:
+            conn.executemany(
+                "UPDATE analytics_history SET synced = 1 WHERE video_id = ? AND day = ?", keys
+            )
+
+    def history(self, video_id: str | None = None, limit: int = 1000) -> list[dict[str, Any]]:
+        where, args = ("WHERE video_id = ? ", (video_id,)) if video_id else ("", ())
+        with self._session() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM analytics_history {where}ORDER BY day DESC, video_id LIMIT ?",  # noqa: S608
+                (*args, limit),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_channel_stats(self, channel_id: str, stats: dict[str, Any]) -> None:
+        day = datetime.now(UTC).date().isoformat()
+        with self._session() as conn:
+            conn.execute(
+                "INSERT INTO channel_stats (day, channel_id, subscribers, total_views, "
+                "views_28d, watch_hours_28d, synced) VALUES (?, ?, ?, ?, ?, ?, 0) "
+                "ON CONFLICT(day, channel_id) DO UPDATE SET subscribers = excluded.subscribers, "
+                "total_views = excluded.total_views, views_28d = excluded.views_28d, "
+                "watch_hours_28d = excluded.watch_hours_28d, synced = 0",
+                (
+                    day,
+                    channel_id,
+                    stats.get("subscribers"),
+                    stats.get("total_views"),
+                    stats.get("views_28d"),
+                    stats.get("watch_hours_28d"),
+                ),
+            )
+
+    def pending_channel_stats(self) -> list[dict[str, Any]]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT * FROM channel_stats WHERE synced = 0 ORDER BY day"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_channel_stats_synced(self, keys: list[tuple[str, str]]) -> None:
+        with self._session() as conn:
+            conn.executemany(
+                "UPDATE channel_stats SET synced = 1 WHERE day = ? AND channel_id = ?", keys
+            )
+
+    def db_sheet_url(self) -> str:
+        """The shared "Clipping DB" sheet (events, analytics, clip states, remote settings)."""
+        return self.get_setting("db_sheet_url")
+
+    def set_db_sheet_url(self, url: str | None) -> None:
+        self.set_setting("db_sheet_url", url or "")
+
+    def local_stop(self) -> bool:
+        return self.get_setting("local_stop") == "1"
+
+    def set_local_stop(self, stopped: bool) -> None:
+        self.set_setting("local_stop", "1" if stopped else "0")
 
     def list_items(self, limit: int = 500, channel_id: str | None = None) -> list[dict[str, Any]]:
         where, args = ("WHERE channel_id = ? ", (channel_id,)) if channel_id else ("", ())

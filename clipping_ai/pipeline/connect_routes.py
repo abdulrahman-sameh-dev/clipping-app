@@ -171,6 +171,9 @@ def register_connection_routes(
             "redirect_uri": f"{request.url.scheme}://{request.url.netloc}/api/google/callback",
             "kinds": {
                 "sheets": {"connected": google.is_authorised(data_dir, "sheets", channel_id, yt)},
+                "sheets_write": {
+                    "connected": google.is_authorised(data_dir, "sheets_write", channel_id, yt)
+                },
                 "analytics": {
                     "connected": google.is_authorised(data_dir, "analytics", channel_id, yt),
                     "schedule_ready": google.can_read_schedule(data_dir, channel_id, yt),
