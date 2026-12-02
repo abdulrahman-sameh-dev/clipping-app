@@ -188,3 +188,28 @@ Limits: hours are compared by correlation on a small sample, not proof. Views al
 the clip, not only the time. Videos scheduled in YouTube Studio are moved too but have no
 numbers of their own here, so they are never used as evidence. Not tested against the real
 YouTube API (mocked tests only): first real check is to move one video on the day page.
+
+## Two Google files: LINKS in, ANALYTICS out
+
+The two sides are kept in separate spreadsheets so they never mix. Each side only touches its
+own tabs.
+
+| File | Tabs | Who writes |
+| --- | --- | --- |
+| **Clipping Links** (input) | `Queue` (candidate links), `Sources` (allowed creators), `Settings` (pause switch, per-day, publish hour, banned keywords, max clip seconds) | People and Instinct write links, sources and settings. The tool only writes back queue status, clip ids, publish time, link and check result in its own columns. |
+| **Clipping Analytics** (output) | `Clips`, `Analytics` (dated rows), `Channel`, `Events` | Only the tool writes here. |
+
+- Save both links: `PUT /api/pipeline/db` with `sheet_url` (links file) and optionally
+  `analytics_sheet_url`. With no analytics link, both sides use the one file, still on their own
+  tabs (older single-sheet setup).
+- `GET /api/pipeline/db?check=1` reports layout problems per file (`links` and `analytics`).
+- Writing needs the `sheets_write` sign-in (`uv run clipping-ai pipeline auth sheets_write`).
+- `Settings` is read fail-closed: unreadable or unclear means paused, nothing publishes.
+
+## Decision on auto-publish (Dec 2-3, 2026)
+
+The owner approved automatic public publishing on a schedule (one clip a day, evening Egypt
+time), with a stop button, pre-publish checks and the paused default. This replaces the
+"private-first, nothing public without a human review" rule in `AGENTS.md` sections 2, 4 and 8
+for this pipeline. Disputed-fatwa content is excluded. The "no music" check is a metadata and
+transcript heuristic only; there is no audio classifier.
