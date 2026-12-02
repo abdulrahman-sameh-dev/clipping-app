@@ -58,8 +58,7 @@ def _transcript(segments: list[tuple[float, float, str]], *, duration: float = 3
         language="en",
         duration=duration,
         segments=[
-            TranscriptSegment(start=start, end=end, text=text)
-            for start, end, text in segments
+            TranscriptSegment(start=start, end=end, text=text) for start, end, text in segments
         ],
     )
 
@@ -148,9 +147,7 @@ def test_signal_candidates_cover_gaming_events_without_speech():
         ],
         scene_changes=[SceneChange(time=30.0, score=0.85)],
     )
-    candidates = build_signal_candidates(
-        signals, None, config, content_type=ContentType.GAMING
-    )
+    candidates = build_signal_candidates(signals, None, config, content_type=ContentType.GAMING)
     assert candidates
     assert all(candidate.source == "signals" for candidate in candidates)
     assert any(candidate.signal_score and candidate.signal_score > 0.5 for candidate in candidates)
@@ -158,7 +155,9 @@ def test_signal_candidates_cover_gaming_events_without_speech():
 
 
 def test_infer_content_type_distinguishes_podcast_and_gaming():
-    podcast = _transcript([(0.0, 9.0, "This is a podcast episode with a long explanation about the topic.")])
+    podcast = _transcript(
+        [(0.0, 9.0, "This is a podcast episode with a long explanation about the topic.")]
+    )
     silent = MediaSignals(
         duration=10,
         audio_windows=[
@@ -372,9 +371,7 @@ def test_audio_peak_and_silence_transition_generate_detection_signals():
         video_analyzed=True,
         audio_windows=windows,
     )
-    candidates = build_signal_candidates(
-        signals, None, config, content_type=ContentType.GAMING
-    )
+    candidates = build_signal_candidates(signals, None, config, content_type=ContentType.GAMING)
     assert candidates
     candidate = candidates[0]
     assert candidate.signals["audio_peak"] > 0
@@ -447,9 +444,7 @@ def test_llm_refinement_validates_and_clamps_timestamps():
         ],
         duration=18.0,
     )
-    candidate = build_transcript_candidates(
-        transcript, config, content_type=ContentType.PODCAST
-    )[0]
+    candidate = build_transcript_candidates(transcript, config, content_type=ContentType.PODCAST)[0]
     manager = FakeManager(
         {
             "data": {

@@ -275,9 +275,7 @@ def _aggregate(results: Sequence[FixtureResult]) -> AggregateMetrics:
         mean_end_error=mean([item.boundary.mean_end_error for item in results]),
         mean_redundancy_iou=mean([item.redundancy.mean_iou for item in results]),
         topic_coverage_ratio=mean([item.topic_coverage.coverage_ratio for item in results]),
-        covered_quartiles=sum(
-            item.temporal_coverage.covered_quartiles for item in results
-        ),
+        covered_quartiles=sum(item.temporal_coverage.covered_quartiles for item in results),
         total_quartiles=count * 4,
         hidden_chars=sum(item.context.hidden_chars for item in results),
         hidden_segments=sum(item.context.hidden_segments for item in results),
@@ -395,9 +393,7 @@ def _comparison(results: Sequence[FixtureResult]) -> SingleVsMultiPassReport:
                 single_pass_f1=result.classification.f1,
                 multipass_f1=result.multipass.classification.f1,
                 single_pass_candidates_to_llm=result.caps.candidates_to_llm,
-                multipass_candidates_discovered=(
-                    result.multipass.candidates_discovered_before_cap
-                ),
+                multipass_candidates_discovered=(result.multipass.candidates_discovered_before_cap),
                 multipass_hidden_segments=result.context.hidden_segments,
             )
         )
@@ -424,9 +420,7 @@ def _comparison(results: Sequence[FixtureResult]) -> SingleVsMultiPassReport:
             multipass_f1=round(multi_f1, 6),
             recall_delta=round(multi_recall - single_recall, 6),
             f1_delta=round(multi_f1 - single_f1, 6),
-            multipass_hidden_segments=sum(
-                item.multipass_hidden_segments for item in per_fixture
-            ),
+            multipass_hidden_segments=sum(item.multipass_hidden_segments for item in per_fixture),
         )
     return SingleVsMultiPassReport(per_fixture=per_fixture, aggregate=aggregate)
 
@@ -512,9 +506,7 @@ def build_report(
         aggregate_by_content_type={
             name: _aggregate(items) for name, items in sorted(grouped.items())
         },
-        candidate_survival_aggregate=candidate_survival(
-            _aggregate_stage_counts(fixture_results)
-        ),
+        candidate_survival_aggregate=candidate_survival(_aggregate_stage_counts(fixture_results)),
         temporal_coverage_aggregate=_aggregate_temporal(fixture_results),
         fallback=fallback_statistics([item.fallback_used for item in fixture_results]),
         limit_demonstrations=_limit_demonstrations(fixture_results),
@@ -647,7 +639,16 @@ def render_markdown(report: EvaluationReport) -> str:
         "",
         "### Per-fixture metrics",
         _markdown_table(
-            ["fixture", "type", "precision", "recall", "f1", "hidden_segments", "llm_hidden", "final_hidden"],
+            [
+                "fixture",
+                "type",
+                "precision",
+                "recall",
+                "f1",
+                "hidden_segments",
+                "llm_hidden",
+                "final_hidden",
+            ],
             fixture_rows,
         ),
         "",
@@ -667,7 +668,13 @@ def render_markdown(report: EvaluationReport) -> str:
         "",
         "## 8. Single-pass versus simulated multi-pass",
         _markdown_table(
-            ["fixture", "single_recall", "multipass_recall", "single_llm_candidates", "multipass_discovered"],
+            [
+                "fixture",
+                "single_recall",
+                "multipass_recall",
+                "single_llm_candidates",
+                "multipass_discovered",
+            ],
             multipass_rows,
         ),
         f"Aggregate recall delta: {report.single_vs_multipass.aggregate.recall_delta:.3f}.",

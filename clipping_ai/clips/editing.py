@@ -11,7 +11,7 @@ from clipping_ai.schemas import TranscriptResult, TranscriptWord
 
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 _ARABIC_DIACRITICS_RE = re.compile(r"[\u064B-\u0652]")
-_PUNCTUATION = ".,!?؟،؛:;…。！？«»\"\'()[]{}"
+_PUNCTUATION = ".,!?؟،؛:;…。！？«»\"'()[]{}"
 _SENTENCE_ENDINGS = (".", "!", "?", "؟", "。", "！", "？", "…")
 _IMPORTANT_WORDS = {
     "important",
@@ -369,10 +369,7 @@ def _mark_important_words(
         if best.importance >= config.caption_importance_threshold and (
             len(scored) >= 3 or best.importance >= 0.75
         ):
-            scored = [
-                replace(word, important=word is best)
-                for word in scored
-            ]
+            scored = [replace(word, important=word is best) for word in scored]
         marked.append(
             replace(
                 cue,

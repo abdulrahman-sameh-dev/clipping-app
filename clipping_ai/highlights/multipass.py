@@ -71,9 +71,7 @@ def window_transcript(
     segments = [
         segment.model_copy(deep=True)
         for segment in transcript.segments
-        if segment.end > window.start
-        and segment.start < window.end
-        and segment.text.strip()
+        if segment.end > window.start and segment.start < window.end and segment.text.strip()
     ]
     words = [
         word.model_copy(deep=True)
@@ -156,13 +154,13 @@ def select_diverse_highlights(
     selected: list[Any] = []
     category_counts: dict[str, int] = {}
     while len(selected) < limit and remaining:
+
         def rank(index: int) -> tuple[float, float, str]:
             item = remaining[index]
             category = str(getattr(item, "category", ""))
             topic_penalty = 0.03 * category_counts.get(category, 0)
             distances = [
-                abs(float(item.start_time) - float(existing.start_time))
-                for existing in selected
+                abs(float(item.start_time) - float(existing.start_time)) for existing in selected
             ]
             temporal_penalty = 0.08 if distances and min(distances) < 300.0 else 0.0
             return (

@@ -48,18 +48,14 @@ def test_router_filters_policy_provider_and_task_eligibility():
 
 def test_explicit_paid_model_is_never_a_candidate():
     reg = registry()
-    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve(
-        "content_analysis", model="paid-1"
-    )
+    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve("content_analysis", model="paid-1")
     assert result.candidates == []
     assert result.skipped[0].category.value == "policy_violation"
 
 
 def test_explicit_model_alias_is_resolved_only_if_registered():
     reg = registry()
-    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve(
-        "content_analysis", model="free-1"
-    )
+    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve("content_analysis", model="free-1")
     assert [candidate.entry.id for candidate in result.candidates] == ["free-1"]
 
     missing = Router(reg, FreeOnlyPolicy(reg.policy)).resolve(
@@ -71,9 +67,7 @@ def test_explicit_model_alias_is_resolved_only_if_registered():
 
 def test_provider_override_keeps_only_that_provider_and_task():
     reg = registry()
-    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve(
-        "content_analysis", provider="p2"
-    )
+    result = Router(reg, FreeOnlyPolicy(reg.policy)).resolve("content_analysis", provider="p2")
     assert [candidate.entry.id for candidate in result.candidates] == ["free-2"]
 
 

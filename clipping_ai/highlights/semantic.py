@@ -176,9 +176,7 @@ def _normalise(text: str) -> str:
 
 def _tokens(text: str) -> set[str]:
     return {
-        token
-        for token in _normalise(text).split()
-        if len(token) >= 3 and token not in _STOPWORDS
+        token for token in _normalise(text).split() if len(token) >= 3 and token not in _STOPWORDS
     }
 
 
@@ -308,9 +306,7 @@ def _should_merge(
         _bridge_overlap(bridge, group_text),
         _bridge_overlap(bridge, candidate_text),
     )
-    if overlap >= config.semantic_topic_overlap and _contains_marker(
-        bridge, _CONTINUATION_MARKERS
-    ):
+    if overlap >= config.semantic_topic_overlap and _contains_marker(bridge, _CONTINUATION_MARKERS):
         return True
     if overlap >= min(0.5, config.semantic_topic_overlap + 0.15):
         return True
@@ -349,8 +345,7 @@ def _merge_group(
         title=best.title,
         description=" ".join(descriptions),
         selection_reason=(
-            "Related fragments were consolidated into one complete moment. "
-            f"{best.selection_reason}"
+            f"Related fragments were consolidated into one complete moment. {best.selection_reason}"
         ).strip(),
         confidence=round(
             min(1.0, max(item.confidence for item in group) + config.semantic_completeness_bonus),
@@ -365,8 +360,6 @@ def _merge_group(
         detection_signals=signals,
         source=best.source if len(sources) == 1 else "consolidated",
     )
-
-
 
 
 def split_long_highlights(
@@ -398,9 +391,7 @@ def split_long_highlights(
         if duration <= max_allowed:
             result.append(highlight)
             continue
-        segments = _segments_between(
-            transcript, highlight.start_time, highlight.end_time
-        )
+        segments = _segments_between(transcript, highlight.start_time, highlight.end_time)
         if len(segments) < 2:
             result.append(highlight)
             continue
@@ -424,10 +415,7 @@ def split_long_highlights(
         if len(chunks) > 1:
             last_duration = chunks[-1][-1].end - chunks[-1][0].start
             previous_duration = chunks[-2][-1].end - chunks[-2][0].start
-            if (
-                last_duration < target_min
-                and previous_duration + last_duration <= max_allowed
-            ):
+            if last_duration < target_min and previous_duration + last_duration <= max_allowed:
                 chunks[-2].extend(chunks.pop())
 
         for index, chunk in enumerate(chunks, start=1):
@@ -478,9 +466,7 @@ def consolidate_highlights(
     ):
         return highlights
 
-    expanded = [
-        _expand_to_context(highlight, transcript, config) for highlight in highlights
-    ]
+    expanded = [_expand_to_context(highlight, transcript, config) for highlight in highlights]
     ordered = sorted(expanded, key=lambda item: item.start_time)
     groups: list[list[Highlight]] = [[ordered[0]]]
     for candidate in ordered[1:]:
@@ -490,7 +476,6 @@ def consolidate_highlights(
             groups.append([candidate])
 
     consolidated = [
-        _merge_group(group, transcript, config) if len(group) > 1 else group[0]
-        for group in groups
+        _merge_group(group, transcript, config) if len(group) > 1 else group[0] for group in groups
     ]
     return sorted(consolidated, key=lambda item: item.start_time)

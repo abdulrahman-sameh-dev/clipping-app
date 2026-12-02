@@ -65,8 +65,10 @@ def _coerce_span(value: object) -> Span | None:
 def _coerce_spans(values: object) -> tuple[list[Span], int]:
     if isinstance(values, (Span, Mapping)) or values is None:
         iterable: Sequence[object] = [values]
-    elif isinstance(values, Sequence) and len(values) == 2 and all(
-        isinstance(item, (int, float)) for item in values
+    elif (
+        isinstance(values, Sequence)
+        and len(values) == 2
+        and all(isinstance(item, (int, float)) for item in values)
     ):
         iterable = [values]
     elif isinstance(values, Sequence):
@@ -163,11 +165,7 @@ def classification_metrics(
         precision = true_positives / matches.valid_prediction_count
     else:
         precision = 1.0 if not matches.valid_gold_count else 0.0
-    recall = (
-        true_positives / matches.valid_gold_count
-        if matches.valid_gold_count
-        else 1.0
-    )
+    recall = true_positives / matches.valid_gold_count if matches.valid_gold_count else 1.0
     f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
     return ClassificationMetrics(
         precision=round(precision, 6),
@@ -206,9 +204,7 @@ def _quartile_bounds(duration: float, bins: int) -> list[tuple[float, float]]:
         return []
     effective = max(0.0, duration)
     width = effective / bins
-    return [
-        (round(index * width, 6), round((index + 1) * width, 6)) for index in range(bins)
-    ]
+    return [(round(index * width, 6), round((index + 1) * width, 6)) for index in range(bins)]
 
 
 def _midpoint(span: Span) -> float:
@@ -239,15 +235,11 @@ def quartile_coverage(
     stats: list[QuartileStat] = []
     for index, (start, end) in enumerate(bounds):
         window = Span(start=start, end=end) if end > start else None
-        gold_seconds = (
-            sum(_intersection(span, window) for span in valid_gold) if window else 0.0
-        )
+        gold_seconds = sum(_intersection(span, window) for span in valid_gold) if window else 0.0
         selected_seconds = (
             sum(_intersection(span, window) for span in valid_predictions) if window else 0.0
         )
-        coverage_ratio = (
-            min(1.0, selected_seconds / gold_seconds) if gold_seconds > 0 else 0.0
-        )
+        coverage_ratio = min(1.0, selected_seconds / gold_seconds) if gold_seconds > 0 else 0.0
         stats.append(
             QuartileStat(
                 quartile=index + 1,
@@ -255,9 +247,7 @@ def quartile_coverage(
                 end=end,
                 gold_seconds=round(gold_seconds, 6),
                 selected_seconds=round(selected_seconds, 6),
-                gold_count=_count_by_midpoint(valid_gold, [(start, end)])[0]
-                if end > start
-                else 0,
+                gold_count=_count_by_midpoint(valid_gold, [(start, end)])[0] if end > start else 0,
                 selected_count=_count_by_midpoint(valid_predictions, [(start, end)])[0]
                 if end > start
                 else 0,
@@ -321,9 +311,7 @@ def distinct_topic_coverage(
     topics = sorted({span.topic for span in valid_gold if span.topic})
     covered = {
         topic: any(
-            index in matched_gold
-            for index, span in enumerate(valid_gold)
-            if span.topic == topic
+            index in matched_gold for index, span in enumerate(valid_gold) if span.topic == topic
         )
         for topic in topics
     }

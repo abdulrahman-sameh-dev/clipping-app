@@ -252,9 +252,7 @@ def test_speech_transcription_uses_free_speech_model(tmp_path):
     manager = build(
         tmp_path,
         models=[speech_model("speech-free", provider="speech")],
-        routing={
-            "speech_to_text": [RouteCandidate(provider="speech", model="speech-free")]
-        },
+        routing={"speech_to_text": [RouteCandidate(provider="speech", model="speech-free")]},
         providers={"speech": provider},
     )
     audio = tmp_path / "audio.wav"

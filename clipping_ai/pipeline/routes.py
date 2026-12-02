@@ -21,6 +21,7 @@ from clipping_ai.clips.models import ClipStatus
 from clipping_ai.errors import AIError, ErrorCategory
 from clipping_ai.pipeline import google, schedule
 from clipping_ai.pipeline.connect_routes import local_guard, register_connection_routes
+from clipping_ai.pipeline.db_routes import register_db_routes
 from clipping_ai.pipeline.insights import build_insights
 from clipping_ai.pipeline.plan import MAX_BATCH, plan_slots, publish_state
 from clipping_ai.pipeline.reschedule_routes import register_reschedule_routes
@@ -123,7 +124,9 @@ def register_pipeline_routes(
         }
 
     def source_view(channel_id: str) -> dict[str, Any]:
-        sheets = google.is_authorised(settings.data_dir, "sheets")
+        sheets = google.is_authorised(settings.data_dir, "sheets") or google.is_authorised(
+            settings.data_dir, "sheets_write"
+        )
         allow = store.get_setting("allow_public_sheet") == "1"
         row = store.get_channel(channel_id) or {}
         return {
@@ -143,9 +146,17 @@ def register_pipeline_routes(
 
     def sync(sheet_url: str, channel_id: str) -> tuple[int, int]:
         try:
-            if google.is_authorised(settings.data_dir, "sheets"):
+            read_kind = next(
+                (
+                    k
+                    for k in ("sheets", "sheets_write")
+                    if google.is_authorised(settings.data_dir, k)
+                ),
+                None,
+            )
+            if read_kind:
                 rows = google.fetch_private_rows(
-                    sheet_url, token_provider("sheets"), http=http_client
+                    sheet_url, token_provider(read_kind), http=http_client
                 )
             elif store.get_setting("allow_public_sheet") == "1":
                 rows = fetch_rows(sheet_url, client=http_client)
@@ -160,9 +171,12 @@ def register_pipeline_routes(
                 )
         except AIError as exc:
             store.record_sync(exc.message if hasattr(exc, "message") else str(exc), channel_id)
+            store.log_event("error", "sync_failed", channel_id, exc.message)
             raise
         added, duplicates = store.add_rows_detailed(rows, channel_id)
         store.record_sync(None, channel_id)
+        if added:
+            store.log_event("info", "sync", channel_id, f"{added} new, {duplicates} duplicates")
         return added, duplicates
 
     def clip_channel_map(clips: Any, rows_clips: list[Any]) -> dict[str, str]:
@@ -347,6 +361,7 @@ def register_pipeline_routes(
             finally:
                 inflight.release(clip_id)
             refresh_schedule(channel_id, force=True)
+            store.log_event("info", "uploaded", clip_id, f"scheduled {record.get('publish_at')}")
             return {
                 "clip_id": clip_id,
                 "status": "scheduled",
@@ -380,6 +395,29 @@ def register_pipeline_routes(
         http_client=http_client,
         chan=chan,
         refresh_schedule=refresh_schedule,
+    )
+
+    def queue_items() -> list[dict[str, Any]]:
+        return [{"url": i["url"], "status": i["status"]} for i in store.list_items(2000)]
+
+    register_db_routes(
+        app,
+        store=store,
+        settings=settings,
+        yt=yt,
+        http_client=http_client,
+        token_provider=token_provider,
+        clip_rows=lambda request: [
+            {
+                "clip_id": r["clip_id"],
+                "title": r["title"],
+                "scheduled_at": r["publish_at"] or "",
+                "publish_state": r["state"],
+                "youtube_url": r["studio_url"] or "",
+            }
+            for r in clip_rows(request)
+        ],
+        queue_items=queue_items,
     )
 
     @app.get("/api/pipeline/source")
@@ -589,6 +627,9 @@ def register_pipeline_routes(
                         record = service.upload(upload_request, force=False, channel_id=cid)
                     finally:
                         inflight.release(clip_id)
+                    store.log_event(
+                        "info", "uploaded", clip_id, f"scheduled {record.get('publish_at')}"
+                    )
                     results.append(
                         {
                             "clip_id": clip_id,
@@ -598,6 +639,7 @@ def register_pipeline_routes(
                         }
                     )
                 except AIError as exc:
+                    store.log_event("error", "upload_failed", clip_id, exc.message)
                     results.append({"clip_id": clip_id, "status": "failed", "error": exc.message})
                     if exc.category in _STOP_CATEGORIES:
                         stop = True
@@ -631,13 +673,18 @@ def register_pipeline_routes(
         records = channel_records(cid)
         by_video = {r["video_id"]: clip for clip, r in records.items() if r.get("video_id")}
         today = datetime.now().astimezone().date()
-        rows = google.fetch_video_analytics(
-            list(by_video),
-            token_provider("analytics", cid),
-            start=today - timedelta(days=ANALYTICS_DAYS),
-            end=today,
-            http=http_client,
-        )
+        start = today - timedelta(days=ANALYTICS_DAYS)
+        try:
+            rows = google.fetch_video_analytics(
+                list(by_video),
+                token_provider("analytics", cid),
+                start=start,
+                end=today,
+                http=http_client,
+            )
+        except AIError as exc:
+            store.log_event("error", "analytics_failed", cid, exc.message)
+            raise
         refresh_state["last"] = _time.monotonic()
         seen = {row["video_id"] for row in rows}
         for video_id in by_video:  # videos without a row had no views in the window
@@ -658,4 +705,14 @@ def register_pipeline_routes(
         for row in rows:
             row["clip_id"] = by_video.get(row["video_id"])
         store.save_analytics(rows)
+        store.log_event("info", "analytics_refreshed", cid, f"{len(rows)} videos")
+        try:  # channel-level numbers are a bonus: a failure here never breaks the refresh
+            store.save_channel_stats(
+                cid,
+                google.fetch_channel_summary(
+                    token_provider("analytics", cid), start=start, end=today, http=http_client
+                ),
+            )
+        except Exception as exc:  # noqa: BLE001 - optional extra, never fatal
+            store.log_event("warn", "channel_stats_failed", cid, str(exc)[:200])
         return insights_view(request, cid)

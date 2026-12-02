@@ -102,9 +102,13 @@ class EvaluationFixture(StrictEvaluationModel):
                 }
             )
             start = end
-        motion_samples = [] if quiet else [
-            {"time": float(index), "score": 0.2} for index in range(0, int(self.duration), 30)
-        ]
+        motion_samples = (
+            []
+            if quiet
+            else [
+                {"time": float(index), "score": 0.2} for index in range(0, int(self.duration), 30)
+            ]
+        )
         return MediaSignals.model_validate(
             {
                 "duration": self.duration,

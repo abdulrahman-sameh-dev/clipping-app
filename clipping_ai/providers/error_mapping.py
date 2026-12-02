@@ -124,7 +124,8 @@ def map_provider_exception(
         )
 
     if "apikey" in name or (
-        "api key" in lowered and ("not set" in lowered or "missing" in lowered or "no api" in lowered)
+        "api key" in lowered
+        and ("not set" in lowered or "missing" in lowered or "no api" in lowered)
     ):
         return AIError(
             ErrorCategory.MISSING_API_KEY,
@@ -165,7 +166,11 @@ def map_provider_exception(
             retryable=True,
         )
 
-    if "connection" in name or "serviceunavailable" in name or (status is not None and status >= 500):
+    if (
+        "connection" in name
+        or "serviceunavailable" in name
+        or (status is not None and status >= 500)
+    ):
         return AIError(
             ErrorCategory.PROVIDER_UNAVAILABLE,
             f"Provider {provider} is unavailable: {message}",

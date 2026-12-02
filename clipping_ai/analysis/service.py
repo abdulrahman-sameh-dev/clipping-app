@@ -322,9 +322,7 @@ class AnalysisService:
                 transcript,
                 duration=job.metadata.duration_seconds if job.metadata else None,
                 config=config,
-                normalizer=lambda value, limit: self._normalise_transcript(
-                    value, duration=limit
-                ),
+                normalizer=lambda value, limit: self._normalise_transcript(value, duration=limit),
             )
             return self.store.update(
                 job_id,
@@ -467,9 +465,7 @@ class AnalysisService:
                 source_hint=source_hint or None,
             )
 
-        def run_llm(
-            candidates: list[Candidate], signals: MediaSignals
-        ) -> LlmStageResult:
+        def run_llm(candidates: list[Candidate], signals: MediaSignals) -> LlmStageResult:
             return run_llm_stage(
                 self.manager,
                 transcript=job.transcript,

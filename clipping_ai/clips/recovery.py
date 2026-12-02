@@ -289,7 +289,9 @@ class DurableClipRunner:
         except StageOwnershipError as exc:
             raise self._lease_lost_error(STAGE_CAPTIONS, exc) from exc
         except AIError as exc:
-            self._record_failure(STAGE_CAPTIONS, claimed, fingerprints[STAGE_CAPTIONS], exc, input_hashes)
+            self._record_failure(
+                STAGE_CAPTIONS, claimed, fingerprints[STAGE_CAPTIONS], exc, input_hashes
+            )
             raise
         except Exception as exc:
             error = AIError(
@@ -298,7 +300,9 @@ class DurableClipRunner:
                 retryable=True,
                 cause=exc,
             )
-            self._record_failure(STAGE_CAPTIONS, claimed, fingerprints[STAGE_CAPTIONS], error, input_hashes)
+            self._record_failure(
+                STAGE_CAPTIONS, claimed, fingerprints[STAGE_CAPTIONS], error, input_hashes
+            )
             raise error from exc
 
     def _captions_files_valid(self, artifact: CaptionsArtifact) -> bool:
@@ -324,7 +328,9 @@ class DurableClipRunner:
         if cached is not None and self._output_file_valid(cached):
             return cached
         record = self._get(STAGE_OUTPUT)
-        checkpoint = record.checkpoint if record is not None and isinstance(record.checkpoint, dict) else {}
+        checkpoint = (
+            record.checkpoint if record is not None and isinstance(record.checkpoint, dict) else {}
+        )
         if record is not None and record.status == StageStatus.DONE:
             self._invalidate_from(STAGE_OUTPUT, fingerprints)
         claimed = self._prepare_and_claim(STAGE_OUTPUT, fingerprint)
@@ -381,9 +387,7 @@ class DurableClipRunner:
             render_job = request.job.model_copy(
                 update={
                     "captions": bool(request.job.captions and request.visual.captions),
-                    "caption_path": (
-                        captions.caption_path if request.visual.captions else None
-                    ),
+                    "caption_path": (captions.caption_path if request.visual.captions else None),
                 }
             )
             with self._heartbeat(STAGE_OUTPUT):
@@ -656,9 +660,7 @@ class DurableClipRunner:
             self._record_failure(stage, claimed, fingerprint, error, input_hashes)
             raise error from exc
 
-    def _cached_model(
-        self, stage: str, fingerprint: str, model_type: type[M]
-    ) -> M | None:
+    def _cached_model(self, stage: str, fingerprint: str, model_type: type[M]) -> M | None:
         record = self._get(stage)
         if record is None or record.status is not StageStatus.DONE:
             return None
@@ -805,7 +807,9 @@ class DurableClipRunner:
                 clear_checkpoint=clear_checkpoint,
             )
         except StageOwnershipError as exc:
-            raise self._busy_error(stage, "Stage is actively owned by another worker.", exc) from exc
+            raise self._busy_error(
+                stage, "Stage is actively owned by another worker.", exc
+            ) from exc
 
     def _invalidate_from(self, stage: str, fingerprints: dict[str, str]) -> None:
         start = CLIP_STAGES.index(stage)
@@ -1259,9 +1263,7 @@ def release_clip_stages(stage_store: StageStore, clip_id: str | None = None) -> 
         return 0
 
 
-def preserved_clip_temporaries(
-    stage_store: StageStore, clip_id: str, directory: Path
-) -> set[Path]:
+def preserved_clip_temporaries(stage_store: StageStore, clip_id: str, directory: Path) -> set[Path]:
     preserved: set[Path] = set()
     record = stage_store.get(job_type=CLIP_JOB_TYPE, job_id=clip_id, stage=STAGE_OUTPUT)
     if record is None or not isinstance(record.checkpoint, dict):

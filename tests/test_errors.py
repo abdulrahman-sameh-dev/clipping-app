@@ -27,9 +27,7 @@ class FakeProviderError(Exception):
 
 
 def test_quota_mapping_has_no_retry():
-    error = map_provider_exception(
-        FakeProviderError("insufficient_quota"), provider="p", model="m"
-    )
+    error = map_provider_exception(FakeProviderError("insufficient_quota"), provider="p", model="m")
     assert error.category == ErrorCategory.FREE_QUOTA_EXHAUSTED
     assert error.retryable is False
 
@@ -45,22 +43,16 @@ def test_rate_limit_mapping_is_retryable():
 
 
 def test_auth_and_missing_key_mapping():
-    auth = map_provider_exception(
-        FakeProviderError("unauthorized", status_code=401), provider="p"
-    )
+    auth = map_provider_exception(FakeProviderError("unauthorized", status_code=401), provider="p")
     assert auth.category == ErrorCategory.AUTHENTICATION_FAILED
-    missing = map_provider_exception(
-        FakeProviderError("api key not set"), provider="p"
-    )
+    missing = map_provider_exception(FakeProviderError("api key not set"), provider="p")
     assert missing.category == ErrorCategory.MISSING_API_KEY
 
 
 def test_timeout_and_provider_mapping():
     timeout = map_provider_exception(TimeoutError("timed out"), provider="p")
     assert timeout.category == ErrorCategory.NETWORK_TIMEOUT
-    unavailable = map_provider_exception(
-        FakeProviderError("boom", status_code=503), provider="p"
-    )
+    unavailable = map_provider_exception(FakeProviderError("boom", status_code=503), provider="p")
     assert unavailable.category == ErrorCategory.PROVIDER_UNAVAILABLE
 
 

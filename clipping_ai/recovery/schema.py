@@ -129,9 +129,7 @@ def schema_version(db_path: Path | str) -> int:
     conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
     try:
-        row = conn.execute(
-            "SELECT MAX(version) AS version FROM schema_migrations"
-        ).fetchone()
+        row = conn.execute("SELECT MAX(version) AS version FROM schema_migrations").fetchone()
         return int(row["version"]) if row and row["version"] is not None else 0
     except sqlite3.OperationalError:
         return 0

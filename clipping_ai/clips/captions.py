@@ -121,9 +121,7 @@ def _word_tags(
         tags.append(r"\fscx104\fscy104")
     elif word.important:
         tags.append(rf"\c{config.caption_emphasis_colour}&")
-        tags.append(
-            rf"\fscx{config.caption_emphasis_scale}\fscy{config.caption_emphasis_scale}"
-        )
+        tags.append(rf"\fscx{config.caption_emphasis_scale}\fscy{config.caption_emphasis_scale}")
     return "{" + "".join(tags) + "}"
 
 
@@ -388,8 +386,7 @@ def write_ass_file(
         else:
             text = event.text
         lines.append(
-            f"Dialogue: 0,{_ass_time(event.start)},{_ass_time(event.end)},"
-            f"Default,,0,0,0,,{text}"
+            f"Dialogue: 0,{_ass_time(event.start)},{_ass_time(event.end)},Default,,0,0,0,,{text}"
         )
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return output_path

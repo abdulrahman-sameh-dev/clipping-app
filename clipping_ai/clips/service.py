@@ -161,12 +161,8 @@ class ClipService:
                 audio_codec=(
                     metadata.audio_streams[0].codec_name if metadata.audio_streams else None
                 ),
-                width=(
-                    metadata.video_streams[0].width if metadata.video_streams else None
-                ),
-                height=(
-                    metadata.video_streams[0].height if metadata.video_streams else None
-                ),
+                width=(metadata.video_streams[0].width if metadata.video_streams else None),
+                height=(metadata.video_streams[0].height if metadata.video_streams else None),
             )
         return probe_media(source_path, self.config)
 
@@ -308,8 +304,7 @@ class ClipService:
         if source_duration > 0 and end_time > source_duration + _SOURCE_DURATION_TOLERANCE:
             raise AIError(
                 ErrorCategory.INVALID_REQUEST,
-                f"{label} end ({end_time:.2f}s) exceeds source duration "
-                f"({source_duration:.2f}s).",
+                f"{label} end ({end_time:.2f}s) exceeds source duration ({source_duration:.2f}s).",
                 retryable=False,
             )
 
@@ -424,18 +419,14 @@ class ClipService:
             selected_highlights: list[tuple[int, Any]] = list(enumerate(all_highlights))
             if highlight_indices is not None:
                 indices = list(highlight_indices)
-                invalid = [
-                    index for index in indices if index < 0 or index >= len(all_highlights)
-                ]
+                invalid = [index for index in indices if index < 0 or index >= len(all_highlights)]
                 if invalid:
                     raise AIError(
                         ErrorCategory.INVALID_REQUEST,
                         f"Highlight index out of range: {invalid[0]}.",
                         retryable=False,
                     )
-                selected_highlights = [
-                    (index, all_highlights[index]) for index in indices
-                ]
+                selected_highlights = [(index, all_highlights[index]) for index in indices]
             if limit is not None:
                 if limit < 1:
                     raise AIError(
@@ -507,9 +498,7 @@ class ClipService:
                     stage=ClipStage.QUEUED,
                     visual_settings=visual.model_dump(mode="json"),
                     metadata_status=(
-                        ClipMetadataStatus.PENDING
-                        if self.config.metadata_auto_generate
-                        else None
+                        ClipMetadataStatus.PENDING if self.config.metadata_auto_generate else None
                     ),
                 )
                 created.append(clip)
@@ -545,9 +534,7 @@ class ClipService:
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         highlight = self._highlight_for_clip(source_job, job)
         signals = (
-            source_job.highlight_result.signals
-            if source_job.highlight_result is not None
-            else {}
+            source_job.highlight_result.signals if source_job.highlight_result is not None else {}
         )
         base_plan = build_edit_plan(
             source_job.transcript,
@@ -754,9 +741,7 @@ class ClipService:
         except Exception:  # pragma: no cover - defensive background task
             with self._metadata_lock:
                 self._metadata_sources.discard(source_job_id)
-            logger.exception(
-                "Background metadata worker crashed for source %s", source_job_id
-            )
+            logger.exception("Background metadata worker crashed for source %s", source_job_id)
 
     def resume_pending_metadata(self) -> None:
         for source_job_id in self.store.pending_metadata_source_ids():

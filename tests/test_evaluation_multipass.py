@@ -46,7 +46,9 @@ def test_window_assignment_preserves_absolute_timestamps_and_assigns_every_segme
 
 
 def test_multipass_resume_skips_complete_and_retries_first_incomplete() -> None:
-    fixture = next(item for item in load_corpus().fixtures if item.fixture_id.endswith("long-multitopic"))
+    fixture = next(
+        item for item in load_corpus().fixtures if item.fixture_id.endswith("long-multitopic")
+    )
     config = WindowConfig(window_seconds=600.0, overlap_seconds=60.0)
     interrupted = run_window_simulation(
         fixture,
@@ -83,7 +85,9 @@ def test_multipass_retains_candidates_from_all_time_regions_and_allows_more_than
 
 
 def test_multipass_handles_adjacent_distinct_and_duplicate_boundary_candidates() -> None:
-    fixture = next(item for item in load_corpus().fixtures if "adjacent-distinct" in item.fixture_id)
+    fixture = next(
+        item for item in load_corpus().fixtures if "adjacent-distinct" in item.fixture_id
+    )
     result = run_window_simulation(
         fixture,
         highlight_config=HighlightSettings(),

@@ -170,8 +170,7 @@ def prepare_highlights(
     )
     resolved_type = classification.content_type
     notes.append(
-        f"Content classified as {resolved_type.value} "
-        f"(confidence {classification.confidence:.2f})."
+        f"Content classified as {resolved_type.value} (confidence {classification.confidence:.2f})."
     )
     candidates: list[Candidate] = []
     transcript_candidates: list[Candidate] = []
@@ -313,7 +312,9 @@ def detect_highlights(
     highlights: list[Highlight] = []
     method = "deterministic"
 
-    if llm_outcome is not None or (config.use_llm and manager is not None and transcript is not None):
+    if llm_outcome is not None or (
+        config.use_llm and manager is not None and transcript is not None
+    ):
         if llm_outcome is not None:
             outcome = llm_outcome
         elif transcript is not None and manager is not None:
@@ -336,7 +337,9 @@ def detect_highlights(
         elif outcome.applied and outcome.error:
             notes.append(f"{outcome.error} Deterministic candidates were used instead.")
         elif outcome.applied:
-            notes.append("LLM refinement returned no highlights; deterministic candidates were used.")
+            notes.append(
+                "LLM refinement returned no highlights; deterministic candidates were used."
+            )
         else:
             notes.append("Deterministic highlight selection was used.")
     else:
@@ -358,7 +361,9 @@ def detect_highlights(
     highlights = split_long_highlights(highlights, transcript, config)
     _emit_stage(observer, "long_highlight_split", before_split, len(highlights), {})
     if len(highlights) > before_split:
-        notes.append("Overlong moments were split at transcript boundaries to target 30-45 seconds.")
+        notes.append(
+            "Overlong moments were split at transcript boundaries to target 30-45 seconds."
+        )
     before_highlight_dedupe = len(highlights)
     highlights = _dedupe_highlights(
         highlights,

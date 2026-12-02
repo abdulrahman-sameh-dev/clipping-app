@@ -142,9 +142,7 @@ def test_analysis_artifacts_survive_lost_database_update(tmp_path, monkeypatch):
 
 
 @requires_ffmpeg
-def test_corrupt_assemble_artifact_is_recomputed_without_replaying_signals(
-    tmp_path, monkeypatch
-):
+def test_corrupt_assemble_artifact_is_recomputed_without_replaying_signals(tmp_path, monkeypatch):
     video, job = _ready_job(tmp_path)
     _with_transcript(video, job)
     service = _service(video, FakeManager())

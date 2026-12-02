@@ -87,7 +87,10 @@ def test_analysis_parser_accepts_commands():
     parser = build_parser()
     assert parser.parse_args(["transcribe-job", "abc", "--language", "en"]).language == "en"
     assert parser.parse_args(["transcript", "abc", "--json"]).json is True
-    assert parser.parse_args(["highlights", "abc", "--content-type", "gaming"]).content_type == "gaming"
+    assert (
+        parser.parse_args(["highlights", "abc", "--content-type", "gaming"]).content_type
+        == "gaming"
+    )
     assert parser.parse_args(["analyze-job", "abc", "--no-llm"]).no_llm is True
     assert parser.parse_args(["analysis-config", "--json"]).json is True
 
@@ -124,9 +127,7 @@ def test_analysis_commands_pass_options(cli_analysis_env, capsys):
     )
     assert "transcript: 1 segments" in capsys.readouterr().out
 
-    assert main(
-        ["highlights", "a" * 32, "--content-type", "gaming", "--no-llm", "--refresh"]
-    ) == 0
+    assert main(["highlights", "a" * 32, "--content-type", "gaming", "--no-llm", "--refresh"]) == 0
     assert service.calls[-1] == (
         "highlights",
         {
@@ -144,9 +145,7 @@ def test_analysis_commands_pass_options(cli_analysis_env, capsys):
     )
     assert "highlights: 1" in capsys.readouterr().out
 
-    assert main(
-        ["analyze-job", "a" * 32, "--language", "ar", "--content-type", "podcast"]
-    ) == 0
+    assert main(["analyze-job", "a" * 32, "--language", "ar", "--content-type", "podcast"]) == 0
     assert service.calls[-1] == (
         "analyze",
         {

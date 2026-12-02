@@ -116,9 +116,7 @@ def source_sha256_from_checkpoint(checkpoint: Any) -> str | None:
     return str(value) if value else None
 
 
-def metadata_checkpoint(
-    metadata: VideoMetadata, *, source_sha256: str
-) -> dict[str, Any]:
+def metadata_checkpoint(metadata: VideoMetadata, *, source_sha256: str) -> dict[str, Any]:
     return {
         "version": _CHECKPOINT_VERSION,
         "source_sha256": source_sha256,
@@ -126,9 +124,7 @@ def metadata_checkpoint(
     }
 
 
-def metadata_from_checkpoint(
-    checkpoint: Any, *, source_sha256: str
-) -> VideoMetadata | None:
+def metadata_from_checkpoint(checkpoint: Any, *, source_sha256: str) -> VideoMetadata | None:
     if not isinstance(checkpoint, dict) or checkpoint.get("version") != _CHECKPOINT_VERSION:
         return None
     if checkpoint.get("source_sha256") != source_sha256:

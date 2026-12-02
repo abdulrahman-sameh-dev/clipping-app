@@ -70,9 +70,7 @@ def test_fallback_policy_allows_free_quota_failover_by_default():
     assert policy.can_fallback(
         AIError(ErrorCategory.FREE_QUOTA_EXHAUSTED, "quota", retryable=False)
     )
-    assert not policy.can_fallback(
-        AIError(ErrorCategory.MISSING_API_KEY, "key", retryable=False)
-    )
+    assert not policy.can_fallback(AIError(ErrorCategory.MISSING_API_KEY, "key", retryable=False))
 
 
 def test_fallback_policy_can_keep_quota_non_retryable():

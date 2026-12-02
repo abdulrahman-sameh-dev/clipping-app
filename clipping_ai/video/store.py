@@ -136,9 +136,7 @@ class VideoJobStore:
 
     @staticmethod
     def _migrate(conn: sqlite3.Connection) -> None:
-        existing = {
-            row["name"] for row in conn.execute("PRAGMA table_info(video_jobs)").fetchall()
-        }
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(video_jobs)").fetchall()}
         for column, column_type in _ADDED_COLUMNS.items():
             if column not in existing:
                 conn.execute(f"ALTER TABLE video_jobs ADD COLUMN {column} {column_type}")
@@ -348,9 +346,7 @@ class VideoJobStore:
                         ),
                     ).fetchone()
                 if duplicate is not None:
-                    release_idempotency(
-                        conn, scope="video.create", key=idempotency_key
-                    )
+                    release_idempotency(conn, scope="video.create", key=idempotency_key)
                     conn.commit()
                     return self._row_to_job(duplicate), True
 
@@ -659,7 +655,5 @@ class VideoJobStore:
     def count(self, *, deleted: bool = False) -> int:
         clause = "deleted_at IS NOT NULL" if deleted else "deleted_at IS NULL"
         with self._session() as conn:
-            row = conn.execute(
-                f"SELECT COUNT(*) AS n FROM video_jobs WHERE {clause}"
-            ).fetchone()
+            row = conn.execute(f"SELECT COUNT(*) AS n FROM video_jobs WHERE {clause}").fetchone()
         return int(row["n"]) if row else 0

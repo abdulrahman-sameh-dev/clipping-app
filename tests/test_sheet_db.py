@@ -156,6 +156,7 @@ def test_clips_upsert_and_queue_status_writeback():
     }
     assert sheet_db.push_queue_status(db, [item, {"url": "https://youtu.be/zzzzzzzzzzz"}]) == 1
     assert fake.tabs["Queue"][1][6] == "sent" and fake.tabs["Queue"][1][7] == "c1"
+    assert fake.tabs["Queue"][1][3] == "Amgad Samir"  # columns the tool does not own are kept
 
 
 def test_allowed_sources():

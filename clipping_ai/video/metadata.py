@@ -153,7 +153,10 @@ def probe_video(path: Path | str, config: VideoConfig) -> VideoMetadata:
     if duration is None:
         stream_durations = [
             value
-            for value in [*(s.duration for s in video_streams), *(s.duration for s in audio_streams)]
+            for value in [
+                *(s.duration for s in video_streams),
+                *(s.duration for s in audio_streams),
+            ]
             if value is not None
         ]
         duration = max(stream_durations) if stream_durations else None

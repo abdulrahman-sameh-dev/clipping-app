@@ -279,9 +279,7 @@ class GroqSpeechProvider(BaseSpeechProvider):
         try:
             with chunk.path.open("rb") as fh:
                 data = fh.read()
-            response = client.audio.transcriptions.create(
-                file=(chunk.path.name, data), **kwargs
-            )
+            response = client.audio.transcriptions.create(file=(chunk.path.name, data), **kwargs)
         except BaseException as exc:  # noqa: BLE001
             raise map_provider_exception(
                 exc, provider=self.provider_id, model=entry.id, task="speech_to_text"

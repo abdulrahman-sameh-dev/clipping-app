@@ -101,9 +101,7 @@ def test_batch_metadata_omitted_item_uses_local_fallback(tmp_path: Path):
 
     results = {clip.id: clip for clip in clips.generate_metadata_batch(source.id)}
 
-    by_status = {
-        clip_id: clip.metadata_status for clip_id, clip in results.items()
-    }
+    by_status = {clip_id: clip.metadata_status for clip_id, clip in results.items()}
     assert sorted(status.value for status in by_status.values()) == [
         "generated",
         "local_fallback",
@@ -143,9 +141,7 @@ def test_batch_metadata_splits_failures_then_succeeds(tmp_path: Path):
 
     assert len(manager.calls) > 1
     assert {clip.metadata_status for clip in results} == {ClipMetadataStatus.GENERATED}
-    assert {clip.title for clip in results} == {
-        f"AI title {clip.id[-4:]}" for clip in created
-    }
+    assert {clip.title for clip in results} == {f"AI title {clip.id[-4:]}" for clip in created}
 
 
 def test_batch_quota_failure_uses_local_metadata_without_raising(tmp_path: Path):

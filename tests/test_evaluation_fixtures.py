@@ -27,9 +27,7 @@ def test_corpus_is_versioned_and_covers_required_edge_cases() -> None:
     assert required <= edge_cases
 
     stress = next(
-        fixture
-        for fixture in corpus.fixtures
-        if "context_truncation" in fixture.edge_cases
+        fixture for fixture in corpus.fixtures if "context_truncation" in fixture.edge_cases
     )
     assert stress.transcript().text.__len__() > 24_000
     assert len(stress.segments) > 2_000

@@ -45,9 +45,7 @@ class TrashService:
                     "created_at": source.created_at,
                     "status": source.status.value,
                     "stage": source.stage.value,
-                    "duration": (
-                        source.metadata.duration_seconds if source.metadata else None
-                    ),
+                    "duration": (source.metadata.duration_seconds if source.metadata else None),
                 }
             )
         for clip in self.clips.list_deleted(limit=500):
@@ -106,8 +104,5 @@ class TrashService:
         return self._apply(targets, permanent=True)
 
     def empty(self) -> dict[str, Any]:
-        targets = [
-            TrashTarget(kind=str(item["kind"]), id=str(item["id"]))
-            for item in self.list()
-        ]
+        targets = [TrashTarget(kind=str(item["kind"]), id=str(item["id"])) for item in self.list()]
         return self.permanently_delete(targets)

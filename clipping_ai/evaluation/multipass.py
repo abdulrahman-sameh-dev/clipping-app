@@ -104,9 +104,7 @@ def assign_segments_to_windows(
         for segment in segments:
             overlaps = segment.end > window.start and segment.start < window.end
             if overlaps:
-                assignments.append(
-                    SegmentWindowAssignment(window=window, segment=segment)
-                )
+                assignments.append(SegmentWindowAssignment(window=window, segment=segment))
     return assignments
 
 
@@ -138,9 +136,7 @@ def run_window_simulation(
     assignments_by_window: dict[str, list[TranscriptSegment]] = {}
     assigned_segment_ids: set[int] = set()
     for assignment in assignments:
-        assignments_by_window.setdefault(assignment.window.window_id, []).append(
-            assignment.segment
-        )
+        assignments_by_window.setdefault(assignment.window.window_id, []).append(assignment.segment)
         if assignment.segment.id is not None:
             assigned_segment_ids.add(assignment.segment.id)
 
@@ -317,9 +313,7 @@ def run_window_experiments(fixtures: Sequence[EvaluationFixture]) -> WindowExper
             redundancy = sum(item.redundancy.mean_iou for item in summaries) / len(summaries)
             windows_total = sum(item.windows_total for item in summaries)
             discovered = sum(item.candidates_discovered_before_cap for item in summaries)
-            coverage_ratio = covered / max(
-                1, sum(len(fixture.gold_spans) for fixture in fixtures)
-            )
+            coverage_ratio = covered / max(1, sum(len(fixture.gold_spans) for fixture in fixtures))
             score = f1 + 0.25 * coverage_ratio - 0.1 * redundancy - 0.00001 * windows_total
             experiments.append(
                 WindowExperiment(

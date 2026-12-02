@@ -628,9 +628,7 @@ def _run(args: argparse.Namespace) -> int:
                 _dump(
                     {
                         "transcript": (
-                            transcript_result.model_dump(mode="json")
-                            if transcript_result
-                            else None
+                            transcript_result.model_dump(mode="json") if transcript_result else None
                         ),
                     }
                 )

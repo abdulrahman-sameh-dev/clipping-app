@@ -93,9 +93,7 @@ def test_groq_transcription_chunks_and_offsets(tmp_path, monkeypatch):
     chunk_a.write_bytes(b"a")
     chunk_b.write_bytes(b"b")
 
-    monkeypatch.setattr(
-        "clipping_ai.providers.groq_speech.ffmpeg_available", lambda _: True
-    )
+    monkeypatch.setattr("clipping_ai.providers.groq_speech.ffmpeg_available", lambda _: True)
     monkeypatch.setattr(
         "clipping_ai.providers.groq_speech.split_audio",
         lambda *args, **kwargs: [
@@ -237,9 +235,7 @@ def test_litellm_completion_extracts_content_and_reported_cost():
         secret_getter=lambda _: None,
         completion_fn=fake_completion,
     )
-    result = provider.complete(
-        text_model("m"), [{"role": "user", "content": "hi"}], max_tokens=5
-    )
+    result = provider.complete(text_model("m"), [{"role": "user", "content": "hi"}], max_tokens=5)
     assert result.text == "ABCD"
     assert result.input_tokens == 2
     assert result.output_tokens == 3

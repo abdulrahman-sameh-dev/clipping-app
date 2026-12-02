@@ -54,7 +54,9 @@ def test_current_limits_are_documented_with_generated_demonstrations() -> None:
 
 def test_single_pass_vs_multipass_reports_late_coverage() -> None:
     report = run_evaluation()
-    late = next(item for item in report.single_vs_multipass.per_fixture if "late" in item.fixture_id)
+    late = next(
+        item for item in report.single_vs_multipass.per_fixture if "late" in item.fixture_id
+    )
     assert late.multipass_recall >= late.single_pass_recall
     assert late.multipass_hidden_segments == 0
     assert late.multipass_candidates_discovered >= late.single_pass_candidates_to_llm
@@ -127,7 +129,9 @@ def test_observer_seam_does_not_change_production_behavior() -> None:
     observed = detect_highlights(**kwargs, observer=observer)
     assert observed == baseline
     assert observer.events
-    transcript_event = next(event for event in observer.events if event.stage == "transcript_candidates")
+    transcript_event = next(
+        event for event in observer.events if event.stage == "transcript_candidates"
+    )
     signal_event = next(event for event in observer.events if event.stage == "signal_candidates")
     assert signal_event.before == transcript_event.after
     assert signal_event.after >= signal_event.before
@@ -145,6 +149,7 @@ def test_preparation_observer_does_not_change_candidates() -> None:
         "content_type": fixture.content_type,
         "signals": fixture.signals(),
     }
+
     class _NoCallManager:
         def analyze(self, task: str, **kwargs: object) -> object:
             raise AssertionError(f"unexpected provider call: {task}")

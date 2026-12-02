@@ -137,12 +137,8 @@ def _transcript() -> TranscriptResult:
         language="en",
         duration=3.0,
         segments=[
-            TranscriptSegment(
-                id=0, start=0.0, end=1.0, text="Why did the game change?"
-            ),
-            TranscriptSegment(
-                id=1, start=1.0, end=2.0, text="Because we won the final round!"
-            ),
+            TranscriptSegment(id=0, start=0.0, end=1.0, text="Why did the game change?"),
+            TranscriptSegment(id=1, start=1.0, end=2.0, text="Because we won the final round!"),
             TranscriptSegment(id=2, start=2.0, end=3.0, text="What happened next?"),
         ],
     )
@@ -181,9 +177,7 @@ def _patch_signals(monkeypatch) -> None:
 def _window_records(service: AnalysisService, job_id: str):
     return [
         record
-        for record in service.stage_store.list_stages(
-            job_type=ANALYSIS_JOB_TYPE, job_id=job_id
-        )
+        for record in service.stage_store.list_stages(job_type=ANALYSIS_JOB_TYPE, job_id=job_id)
         if record.stage == STAGE_DISCOVERY_WINDOW
     ]
 
@@ -373,9 +367,7 @@ def test_multipass_resume_reruns_only_invalid_windows_and_reuses_llm_artifacts(
 
 
 @requires_ffmpeg
-def test_failed_window_preserves_completed_windows_and_is_retried_alone(
-    tmp_path, monkeypatch
-):
+def test_failed_window_preserves_completed_windows_and_is_retried_alone(tmp_path, monkeypatch):
     video, job, _, service = _ready_job(tmp_path, _config(multi_pass=True))
     _patch_signals(monkeypatch)
     failing_manager = WindowManager(fail_window=1)
@@ -396,19 +388,20 @@ def test_failed_window_preserves_completed_windows_and_is_retried_alone(
     failed_or_pending = [key for key, item in records.items() if item.status.value != "done"]
     assert len(done_keys) == 1
     assert len(failed_or_pending) == 1
-    assert service.stage_store.get(
-        job_type=ANALYSIS_JOB_TYPE,
-        job_id=job.id,
-        stage=STAGE_DISCOVERY_AGGREGATE,
-    ) is None
+    assert (
+        service.stage_store.get(
+            job_type=ANALYSIS_JOB_TYPE,
+            job_id=job.id,
+            stage=STAGE_DISCOVERY_AGGREGATE,
+        )
+        is None
+    )
 
     failing_manager.fail_window = None
     result = service.highlights(job.id)
     assert result.highlight_result is not None
     assert failing_manager.windows == [(0.0, 1.0), (1.0, 2.0), (1.0, 2.0), (2.0, 3.0)]
-    assert all(
-        item.status.value == "done" for item in _window_records(service, job.id)
-    )
+    assert all(item.status.value == "done" for item in _window_records(service, job.id))
 
 
 @requires_ffmpeg

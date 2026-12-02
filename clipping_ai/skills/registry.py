@@ -79,7 +79,9 @@ class SkillRegistry:
                 logger.warning("Skipping invalid skill manifest %s: %s", path.name, exc)
                 continue
             overrides = state.get(manifest.id, {})
-            enabled = bool(overrides.get("enabled", manifest.enabled_by_default and source == "builtin"))
+            enabled = bool(
+                overrides.get("enabled", manifest.enabled_by_default and source == "builtin")
+            )
             reviewed = bool(overrides.get("reviewed", source == "builtin"))
             if source == "external":
                 enabled = enabled and reviewed
@@ -98,7 +100,10 @@ class SkillRegistry:
         self._load_dir(self.external_dir, source="external", state=state)
 
     def list(self) -> list[dict[str, Any]]:
-        return [record.public_dict() for record in sorted(self._records.values(), key=lambda r: r.manifest.id)]
+        return [
+            record.public_dict()
+            for record in sorted(self._records.values(), key=lambda r: r.manifest.id)
+        ]
 
     def get(self, skill_id: str) -> SkillRecord | None:
         return self._records.get(skill_id)

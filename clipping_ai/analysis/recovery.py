@@ -102,9 +102,7 @@ def _emit_discovery(
     details: dict[str, Any] | None = None,
 ) -> None:
     if observer is not None:
-        observer.record(
-            StageEvent(stage=stage, before=before, after=after, details=details or {})
-        )
+        observer.record(StageEvent(stage=stage, before=before, after=after, details=details or {}))
 
 
 class AudioSignalsArtifact(BaseModel):
@@ -242,7 +240,9 @@ class DurableAnalysisRunner:
     heartbeat_seconds: float = _HEARTBEAT_SECONDS
 
     @classmethod
-    def for_settings(cls, settings: Settings, job_id: str, stage_store: StageStore) -> DurableAnalysisRunner:
+    def for_settings(
+        cls, settings: Settings, job_id: str, stage_store: StageStore
+    ) -> DurableAnalysisRunner:
         return cls(
             stage_store=stage_store,
             job_id=job_id,
@@ -257,9 +257,7 @@ class DurableAnalysisRunner:
             if record.status is StageStatus.RUNNING and not record.lease_expired:
                 raise self._busy_error(stage, "Stage is actively owned by another worker.")
             self._reset(stage, "manual-refresh", clear_checkpoint=True)
-        for record in self.stage_store.list_stages(
-            job_type=ANALYSIS_JOB_TYPE, job_id=self.job_id
-        ):
+        for record in self.stage_store.list_stages(job_type=ANALYSIS_JOB_TYPE, job_id=self.job_id):
             if record.stage not in {STAGE_DISCOVERY_WINDOW, STAGE_LLM} or not record.unit_key:
                 continue
             if record.status is StageStatus.RUNNING and not record.lease_expired:
@@ -305,9 +303,7 @@ class DurableAnalysisRunner:
         *,
         prepare: Callable[[MediaSignals], CandidateArtifact],
         run_llm: Callable[[list[Candidate], MediaSignals], LlmStageResult],
-        assemble: Callable[
-            [CandidateArtifact, MediaSignals, LlmOutcome], HighlightResult
-        ],
+        assemble: Callable[[CandidateArtifact, MediaSignals, LlmOutcome], HighlightResult],
     ) -> HighlightResult:
         hashes = _analysis_hashes(request)
         fingerprints = analysis_fingerprints(request, hashes)
@@ -642,9 +638,7 @@ class DurableAnalysisRunner:
         aggregate_input_hashes = self._aggregate_input_hashes(
             request, hashes, plan_hash, windows, window_fingerprints
         )
-        aggregate = self._cached_discovery_aggregate(
-            aggregate_fingerprint, aggregate_input_hashes
-        )
+        aggregate = self._cached_discovery_aggregate(aggregate_fingerprint, aggregate_input_hashes)
         if aggregate is None:
             return None
         for window in windows:
@@ -668,9 +662,7 @@ class DurableAnalysisRunner:
         self,
         request: AnalysisStageRequest,
         *,
-        prepare_window: Callable[
-            [MediaSignals, TranscriptResult | None], CandidateArtifact
-        ],
+        prepare_window: Callable[[MediaSignals, TranscriptResult | None], CandidateArtifact],
         run_llm_window: Callable[
             [list[Candidate], MediaSignals, TranscriptResult | None], LlmStageResult
         ],
@@ -694,15 +686,11 @@ class DurableAnalysisRunner:
                 "overlap_seconds": request.multi_pass.overlap_seconds,
             },
         )
-        self._persist_discovery_plan(
-            request, hashes, windows, plan_hash, window_fingerprints
-        )
+        self._persist_discovery_plan(request, hashes, windows, plan_hash, window_fingerprints)
         aggregate_input_hashes = self._aggregate_input_hashes(
             request, hashes, plan_hash, windows, window_fingerprints
         )
-        cached = self._cached_discovery_aggregate(
-            aggregate_fingerprint, aggregate_input_hashes
-        )
+        cached = self._cached_discovery_aggregate(aggregate_fingerprint, aggregate_input_hashes)
         if cached is not None:
             windows_valid = all(
                 self._discovery_window_is_valid(
@@ -825,9 +813,7 @@ class DurableAnalysisRunner:
             input_hashes=aggregate_input_hashes,
             heartbeat=True,
         )
-        _emit_discovery(
-            observer, "multi_pass_aggregate", len(artifacts), len(aggregate.highlights)
-        )
+        _emit_discovery(observer, "multi_pass_aggregate", len(artifacts), len(aggregate.highlights))
         return aggregate
 
     def discovery_progress(self, request: AnalysisStageRequest) -> dict[str, Any]:
@@ -1068,9 +1054,7 @@ class DurableAnalysisRunner:
             audio_analyzed=request.metadata.has_audio and audio.note is None,
             video_analyzed=request.metadata.has_video and scene.note is None,
             motion_analyzed=(
-                request.metadata.has_video
-                and request.config.analyze_motion
-                and motion.note is None
+                request.metadata.has_video and request.config.analyze_motion and motion.note is None
             ),
             notes=notes,
         )
@@ -1091,9 +1075,7 @@ class DurableAnalysisRunner:
         if record is None:
             record = self._ensure(STAGE_LLM, fingerprint, unit_key=unit_key)
         elif record.input_fingerprint != fingerprint:
-            record = self._reset(
-                STAGE_LLM, fingerprint, clear_checkpoint=True, unit_key=unit_key
-            )
+            record = self._reset(STAGE_LLM, fingerprint, clear_checkpoint=True, unit_key=unit_key)
         if record.status is StageStatus.RUNNING and not record.lease_expired:
             raise self._busy_error(STAGE_LLM, "Stage is actively owned by another worker.")
 
@@ -1107,18 +1089,14 @@ class DurableAnalysisRunner:
             )
             if cached is not None:
                 return cached
-            record = self._reset(
-                STAGE_LLM, fingerprint, clear_checkpoint=True, unit_key=unit_key
-            )
+            record = self._reset(STAGE_LLM, fingerprint, clear_checkpoint=True, unit_key=unit_key)
 
         failure_snapshot = self._llm_failure_snapshot(record, fingerprint)
         if failure_snapshot is not None:
             outcome, next_retry_at, retryable = failure_snapshot
             waiting = next_retry_at is not None and time.time() < next_retry_at
             if strict and next_retry_at is not None and waiting:
-                raise self._retry_wait_error(
-                    STAGE_LLM, record, float(next_retry_at) - time.time()
-                )
+                raise self._retry_wait_error(STAGE_LLM, record, float(next_retry_at) - time.time())
             if strict and not retryable:
                 raise self._stored_error(STAGE_LLM, record)
             if not strict and (not retryable or waiting):
@@ -1141,9 +1119,7 @@ class DurableAnalysisRunner:
                 raise self._lease_lost_error(STAGE_LLM, exc) from exc
             except AIError as exc:
                 fallback = self._failed_llm_outcome(exc)
-                self._persist_llm_failure(
-                    claimed, fingerprint, fallback, exc, unit_key=unit_key
-                )
+                self._persist_llm_failure(claimed, fingerprint, fallback, exc, unit_key=unit_key)
                 if strict:
                     raise
                 return fallback
@@ -1155,9 +1131,7 @@ class DurableAnalysisRunner:
                     cause=exc,
                 )
                 fallback = self._failed_llm_outcome(error)
-                self._persist_llm_failure(
-                    claimed, fingerprint, fallback, error, unit_key=unit_key
-                )
+                self._persist_llm_failure(claimed, fingerprint, fallback, error, unit_key=unit_key)
                 if strict:
                     raise error from exc
                 return fallback
@@ -1170,9 +1144,7 @@ class DurableAnalysisRunner:
                 if strict:
                     raise stage_result.error
                 return outcome
-            self._complete_artifact(
-                STAGE_LLM, claimed, fingerprint, outcome, unit_key=unit_key
-            )
+            self._complete_artifact(STAGE_LLM, claimed, fingerprint, outcome, unit_key=unit_key)
             return outcome
 
     def _persist_llm_failure(
@@ -1336,9 +1308,7 @@ class DurableAnalysisRunner:
         if record.input_fingerprint != fingerprint:
             if record.status is StageStatus.RUNNING and not record.lease_expired:
                 raise self._busy_error(stage, "Stage is actively owned by another worker.")
-            record = self._reset(
-                stage, fingerprint, clear_checkpoint=True, unit_key=unit_key
-            )
+            record = self._reset(stage, fingerprint, clear_checkpoint=True, unit_key=unit_key)
 
         if record.status is StageStatus.RUNNING and not record.lease_expired:
             raise self._busy_error(stage, "Stage is actively owned by another worker.")
@@ -1349,9 +1319,7 @@ class DurableAnalysisRunner:
             )
             if cached is not None:
                 return record, cached
-            record = self._reset(
-                stage, fingerprint, clear_checkpoint=True, unit_key=unit_key
-            )
+            record = self._reset(stage, fingerprint, clear_checkpoint=True, unit_key=unit_key)
 
         if record.status is StageStatus.FAILED:
             raise self._stored_error(stage, record)
@@ -1707,9 +1675,7 @@ class DurableAnalysisRunner:
             except Exception:
                 return
 
-    def _busy_error(
-        self, stage: str, message: str, exc: Exception | None = None
-    ) -> AIError:
+    def _busy_error(self, stage: str, message: str, exc: Exception | None = None) -> AIError:
         return AIError(
             ErrorCategory.INTERNAL_ERROR,
             message,
@@ -1821,9 +1787,7 @@ def _routing_fingerprint(
     return _hash_value(base)
 
 
-def analysis_fingerprints(
-    request: AnalysisStageRequest, hashes: dict[str, str]
-) -> dict[str, str]:
+def analysis_fingerprints(request: AnalysisStageRequest, hashes: dict[str, str]) -> dict[str, str]:
     common = {
         "job_id": request.job_id,
         "media_sha256": hashes["media"],
@@ -1832,12 +1796,8 @@ def analysis_fingerprints(
         "config_sha256": hashes["config"],
         "ffmpeg_binary": request.ffmpeg_binary,
     }
-    audio = stable_fingerprint(
-        scope="analysis.signals.audio", version=_ARTIFACT_VERSION, **common
-    )
-    scene = stable_fingerprint(
-        scope="analysis.signals.scene", version=_ARTIFACT_VERSION, **common
-    )
+    audio = stable_fingerprint(scope="analysis.signals.audio", version=_ARTIFACT_VERSION, **common)
+    scene = stable_fingerprint(scope="analysis.signals.scene", version=_ARTIFACT_VERSION, **common)
     motion = stable_fingerprint(
         scope="analysis.signals.motion", version=_ARTIFACT_VERSION, **common
     )
@@ -1984,7 +1944,9 @@ def run_llm_stage(
     )
     error: AIError | None = None
     if outcome.failed:
-        category = ErrorCategory.INTERNAL_ERROR if outcome.retryable else ErrorCategory.POLICY_VIOLATION
+        category = (
+            ErrorCategory.INTERNAL_ERROR if outcome.retryable else ErrorCategory.POLICY_VIOLATION
+        )
         error = AIError(
             category,
             outcome.error or "LLM refinement failed.",

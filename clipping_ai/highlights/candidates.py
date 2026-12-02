@@ -163,13 +163,8 @@ def _segments_between(
 
 
 def _duration_score(duration: float, config: HighlightSettings) -> float:
-    if (
-        config.target_clip_seconds_min is not None
-        and config.target_clip_seconds_max is not None
-    ):
-        target = (
-            config.target_clip_seconds_min + config.target_clip_seconds_max
-        ) / 2
+    if config.target_clip_seconds_min is not None and config.target_clip_seconds_max is not None:
+        target = (config.target_clip_seconds_min + config.target_clip_seconds_max) / 2
         spread = max(
             1.0,
             (config.target_clip_seconds_max - config.target_clip_seconds_min) / 2
@@ -313,10 +308,9 @@ def _semantic_transcript_candidates(
                 source="semantic",
             )
         )
-        if (
-            window[-1].end - window[0].start >= config.max_clip_seconds - 0.01
-            and last_index + 1 < len(segments)
-        ):
+        if window[-1].end - window[
+            0
+        ].start >= config.max_clip_seconds - 0.01 and last_index + 1 < len(segments):
             next_index = last_index + 1
             if next_index not in seen_starts:
                 seen_starts.add(next_index)
@@ -456,9 +450,7 @@ def build_signal_candidates(
         if window.silence:
             continue
         previous = windows[index - 1] if index > 0 else None
-        previous_energy = (
-            previous.energy if previous is not None and not previous.silence else 0.0
-        )
+        previous_energy = previous.energy if previous is not None and not previous.silence else 0.0
         if window.energy >= threshold:
             events.append((window.start, window.energy, "audio"))
         delta = window.energy - previous_energy
@@ -518,9 +510,7 @@ def build_signal_candidates(
         motion_activity = max((event[1] for event in group if event[2] == "motion"), default=0.0)
         silence_transition = 1.0 if any(event[2] == "silence" for event in group) else 0.0
         audio_activity = (
-            _clamp((peak_energy - baseline) / max(0.05, 1.0 - baseline))
-            if peak_energy > 0
-            else 0.0
+            _clamp((peak_energy - baseline) / max(0.05, 1.0 - baseline)) if peak_energy > 0 else 0.0
         )
         transcript_bonus, aligned = _transcript_bonus(
             start,
@@ -542,9 +532,10 @@ def build_signal_candidates(
         activity = max(audio_activity, peak_activity, scene_activity, motion_activity)
         if aligned and any("!" in segment.text for segment in aligned):
             category = "reaction"
-        elif content_type in {ContentType.GAMING, ContentType.LIVE} and max(
-            scene_activity, motion_activity
-        ) >= 0.2:
+        elif (
+            content_type in {ContentType.GAMING, ContentType.LIVE}
+            and max(scene_activity, motion_activity) >= 0.2
+        ):
             category = "gameplay_event"
         elif peak_activity >= 0.25:
             category = "audio_spike"

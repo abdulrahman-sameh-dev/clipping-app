@@ -212,9 +212,7 @@ def test_service_recomputes_stale_aggregate_when_one_window_is_invalid(tmp_path,
 
     records = [
         record
-        for record in service.stage_store.list_stages(
-            job_type=ANALYSIS_JOB_TYPE, job_id=job.id
-        )
+        for record in service.stage_store.list_stages(job_type=ANALYSIS_JOB_TYPE, job_id=job.id)
         if record.stage == STAGE_DISCOVERY_WINDOW
     ]
     target = next(record for record in records if record.unit_key.endswith("000001"))
@@ -356,9 +354,7 @@ def test_service_converts_invalid_window_settings_to_ai_error(tmp_path):
 
 
 @requires_ffmpeg
-def test_multipass_explicit_paid_model_rejected_without_provider_call(
-    tmp_path, monkeypatch
-):
+def test_multipass_explicit_paid_model_rejected_without_provider_call(tmp_path, monkeypatch):
     video, job, _, service = _ready_job(tmp_path, _config(multi_pass=True))
     _patch_signals(monkeypatch)
     provider = FakeTextProvider("p1", [])

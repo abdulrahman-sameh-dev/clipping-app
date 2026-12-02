@@ -76,9 +76,7 @@ def test_stage_claim_expiry_heartbeat_and_owner_checks(tmp_path):
         checkpoint={"last_chunk": 2},
     )
     assert stage.status is StageStatus.PENDING
-    assert store.ensure(
-        job_type="analysis", job_id="a" * 32, stage="transcribe"
-    ).attempt == 0
+    assert store.ensure(job_type="analysis", job_id="a" * 32, stage="transcribe").attempt == 0
 
     start = time.time()
     first = store.claim_next(owner="worker-1", lease_seconds=10, now=start)
@@ -280,17 +278,13 @@ def test_provider_runtime_state_survives_manager_restart(tmp_path):
     provider = FakeTextProvider("p1", [quota_error("p1", "free-1")])
     registry = make_registry(
         providers={
-            "p1": ProviderConfig(
-                type="litellm", enabled=True, api_key_env=None, max_retries=0
-            )
+            "p1": ProviderConfig(type="litellm", enabled=True, api_key_env=None, max_retries=0)
         },
         models=[text_model("free-1", provider="p1")],
         routing={"content_analysis": [RouteCandidate(provider="p1", model="free-1")]},
         policy=PolicyConfig(schema_validation_retries=0),
     )
-    settings = Settings(
-        config_dir=tmp_path / "config", data_dir=tmp_path / "data", _env_file=None
-    )
+    settings = Settings(config_dir=tmp_path / "config", data_dir=tmp_path / "data", _env_file=None)
     settings.ensure_dirs()
     manager = ProviderManager(
         settings=settings,

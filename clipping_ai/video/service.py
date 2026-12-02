@@ -156,9 +156,7 @@ class VideoService:
             part_path.replace(input_path)
             job, duplicate = self.store.create_idempotent(
                 job_id=job_id,
-                idempotency_key=stable_fingerprint(
-                    scope="video.upload", source_hash=source_hash
-                ),
+                idempotency_key=stable_fingerprint(scope="video.upload", source_hash=source_hash),
                 source_type=SourceType.UPLOAD,
                 source_value=filename,
                 original_filename=filename,
@@ -242,9 +240,7 @@ class VideoService:
             if self.config.cleanup_temp:
                 shutil.rmtree(directory / "tmp", ignore_errors=True)
 
-    def _prepare_source(
-        self, job: VideoJob, directory: Path, owner: str
-    ) -> tuple[VideoJob, Path]:
+    def _prepare_source(self, job: VideoJob, directory: Path, owner: str) -> tuple[VideoJob, Path]:
         fingerprint = source_fingerprint(job)
         record = self.stage_store.ensure(
             job_type="video",
@@ -334,9 +330,7 @@ class VideoService:
             source_hash=artifact.sha256,
         )
 
-    def _download_source(
-        self, job: VideoJob, directory: Path
-    ) -> tuple[VideoJob, SourceArtifact]:
+    def _download_source(self, job: VideoJob, directory: Path) -> tuple[VideoJob, SourceArtifact]:
         tmp_dir = directory / "tmp"
         shutil.rmtree(tmp_dir, ignore_errors=True)
         tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -377,16 +371,12 @@ class VideoService:
             if old_path is not None and old_path != destination:
                 with suppress(OSError):
                     old_path.unlink(missing_ok=True)
-            return updated, SourceArtifact(
-                path=destination, sha256=source_hash, size_bytes=size
-            )
+            return updated, SourceArtifact(path=destination, sha256=source_hash, size_bytes=size)
         finally:
             if self.config.cleanup_temp:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    def _prepare_probe(
-        self, job: VideoJob, input_path: Path, owner: str
-    ) -> VideoMetadata:
+    def _prepare_probe(self, job: VideoJob, input_path: Path, owner: str) -> VideoMetadata:
         source_hash = job.source_hash
         if source_hash is None:
             raise AIError(
@@ -402,9 +392,7 @@ class VideoService:
             input_fingerprint=fingerprint,
         )
         if record.status is StageStatus.DONE and record.input_fingerprint == fingerprint:
-            metadata = metadata_from_checkpoint(
-                record.checkpoint, source_sha256=source_hash
-            )
+            metadata = metadata_from_checkpoint(record.checkpoint, source_sha256=source_hash)
             if metadata is not None:
                 self.store.update(
                     job.id,
@@ -417,9 +405,7 @@ class VideoService:
         self.store.update(job.id, stage=JobStage.METADATA, progress=0.25)
 
         def work(active: StageRecord) -> _StageResult:
-            metadata = metadata_from_checkpoint(
-                active.checkpoint, source_sha256=source_hash
-            )
+            metadata = metadata_from_checkpoint(active.checkpoint, source_sha256=source_hash)
             if metadata is None:
                 metadata = probe_video(input_path, self.config)
                 checkpoint = metadata_checkpoint(metadata, source_sha256=source_hash)
@@ -465,8 +451,7 @@ class VideoService:
                 config=self.config,
             )
             if artifact is not None and (
-                record.artifact_sha256 is None
-                or record.artifact_sha256 == artifact.sha256
+                record.artifact_sha256 is None or record.artifact_sha256 == artifact.sha256
             ):
                 self.store.update(
                     job.id,
@@ -707,9 +692,7 @@ class VideoService:
             input_fingerprint=fingerprint,
         )
         if record.input_fingerprint != fingerprint:
-            self._reset_stage(
-                job=job, stage=stage, fingerprint=fingerprint, clear_checkpoint=True
-            )
+            self._reset_stage(job=job, stage=stage, fingerprint=fingerprint, clear_checkpoint=True)
         elif record.status is StageStatus.DONE:
             self._reset_stage(
                 job=job,
@@ -718,9 +701,7 @@ class VideoService:
                 clear_checkpoint=clear_checkpoint_on_done,
             )
         elif record.status is StageStatus.FAILED:
-            self._reset_stage(
-                job=job, stage=stage, fingerprint=fingerprint, clear_checkpoint=False
-            )
+            self._reset_stage(job=job, stage=stage, fingerprint=fingerprint, clear_checkpoint=False)
         claimed = self.stage_store.claim_next(
             owner=owner,
             lease_seconds=_STAGE_LEASE_SECONDS,
@@ -743,9 +724,7 @@ class VideoService:
             clear_checkpoint=clear_checkpoint,
         )
 
-    def _heartbeat_loop(
-        self, active: StageRecord, owner: str, stop: threading.Event
-    ) -> None:
+    def _heartbeat_loop(self, active: StageRecord, owner: str, stop: threading.Event) -> None:
         while not stop.wait(_STAGE_HEARTBEAT_SECONDS):
             try:
                 renewed = self.stage_store.heartbeat(

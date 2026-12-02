@@ -93,7 +93,10 @@ def client(tmp_path):
 
 def test_save_sync_and_dedupe(client):
     c, state, _ = client
-    assert c.put("/api/pipeline/source", json={"sheet_url": SHEET, "allow_public": True}).status_code == 200
+    assert (
+        c.put("/api/pipeline/source", json={"sheet_url": SHEET, "allow_public": True}).status_code
+        == 200
+    )
     first = c.post("/api/pipeline/sync").json()
     assert first["added"] == 2 and first["counts"]["new"] == 2 and first["last_error"] is None
     assert c.post("/api/pipeline/sync").json()["added"] == 0

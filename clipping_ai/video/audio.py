@@ -108,9 +108,7 @@ def _chunk_plan(
     index = 0
     while start < duration:
         length = min(config.chunk_seconds, duration - start)
-        planned.append(
-            (index, start, length, output_dir / f"chunk_{index:04d}{extension}")
-        )
+        planned.append((index, start, length, output_dir / f"chunk_{index:04d}{extension}"))
         index += 1
         start += step
     return planned
@@ -334,8 +332,7 @@ def build_chunk_manifest(
                 temp.unlink(missing_ok=True)
                 raise AIError(
                     ErrorCategory.INVALID_REQUEST,
-                    f"ffmpeg could not create audio chunk {index}: "
-                    f"{proc.stderr.strip()[:500]}",
+                    f"ffmpeg could not create audio chunk {index}: {proc.stderr.strip()[:500]}",
                     retryable=False,
                 )
             try:

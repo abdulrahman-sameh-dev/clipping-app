@@ -233,9 +233,7 @@ def test_arabic_captions_preserve_rtl_text_and_use_arabic_font(tmp_path):
         text="مرحبا بالعالم، هذا اختبار.",
         language="ar",
         duration=3.0,
-        segments=[
-            TranscriptSegment(id=0, start=0.0, end=3.0, text="مرحبا بالعالم، هذا اختبار.")
-        ],
+        segments=[TranscriptSegment(id=0, start=0.0, end=3.0, text="مرحبا بالعالم، هذا اختبار.")],
     )
     config = small_clip_config(caption_max_chars_per_line=80)
     output = tmp_path / "captions.ass"
@@ -866,6 +864,7 @@ def test_clip_store_status_transitions_and_recovery(tmp_path):
     assert clips.store.request_cancel(clip.id).status == ClipStatus.CANCELLED
     assert clips.store.retry(clip.id).status == ClipStatus.QUEUED
 
+
 @requires_ffmpeg
 def test_pad_and_blur_fits_render(tmp_path):
     video, clips = make_clip_service(tmp_path)
@@ -894,4 +893,3 @@ def test_clip_worker_processes_queued_job(tmp_path):
     assert finished.id == clip.id
     assert finished.status == ClipStatus.READY, finished.error
     assert worker.run_once() is None
-

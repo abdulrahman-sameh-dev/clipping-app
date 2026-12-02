@@ -168,9 +168,7 @@ class StageStore:
             checkpoint=_json_load(row["checkpoint_json"]),
             artifact_path=Path(row["artifact_path"]) if row["artifact_path"] else None,
             artifact_sha256=row["artifact_sha256"],
-            artifact_size=int(row["artifact_size"])
-            if row["artifact_size"] is not None
-            else None,
+            artifact_size=int(row["artifact_size"]) if row["artifact_size"] is not None else None,
             error=_json_load(row["error_json"]),
             lease_owner=row["lease_owner"],
             lease_expires_at=float(row["lease_expires_at"])
@@ -182,9 +180,7 @@ class StageStore:
         )
 
     @staticmethod
-    def _key(
-        job_type: str, job_id: str, stage: str, unit_key: str
-    ) -> tuple[str, str, str, str]:
+    def _key(job_type: str, job_id: str, stage: str, unit_key: str) -> tuple[str, str, str, str]:
         return job_type, job_id, stage, unit_key
 
     def ensure(
@@ -411,9 +407,7 @@ class StageStore:
             )
             if cursor.rowcount != 1:
                 raise StageOwnershipError("Stage is currently owned by another worker.")
-        record = self.get(
-            job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key
-        )
+        record = self.get(job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key)
         if record is None:  # pragma: no cover - defensive
             raise StageError("Stage disappeared after reset.")
         return record
@@ -442,7 +436,7 @@ class StageStore:
                 UPDATE job_stages
                 SET status = ?, lease_owner = NULL, lease_expires_at = NULL,
                     updated_at = ?
-                WHERE {' AND '.join(clauses)}
+                WHERE {" AND ".join(clauses)}
                 """,
                 (
                     StageStatus.PENDING.value,
@@ -522,9 +516,7 @@ class StageStore:
             )
             if cursor.rowcount != 1:
                 raise StageOwnershipError("Stage ownership was lost before checkpoint save.")
-        record = self.get(
-            job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key
-        )
+        record = self.get(job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key)
         if record is None:  # pragma: no cover - defensive
             raise StageError("Stage disappeared after checkpoint save.")
         return record
@@ -544,9 +536,7 @@ class StageStore:
     ) -> StageRecord:
         """Complete a stage only after its checkpoint and artifact are durable."""
         current_time = time.time() if now is None else now
-        current = self.get(
-            job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key
-        )
+        current = self.get(job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key)
         if not _owns_lease(current, owner, current_time):
             raise StageOwnershipError("Stage ownership was lost before completion.")
         artifact = Path(artifact_path) if artifact_path is not None else None
@@ -577,16 +567,14 @@ class StageStore:
             updates.insert(0, "checkpoint_json = ?")
             values.insert(0, _json_dump(checkpoint))
         if artifact is not None:
-            updates.extend(
-                ["artifact_path = ?", "artifact_sha256 = ?", "artifact_size = ?"]
-            )
+            updates.extend(["artifact_path = ?", "artifact_sha256 = ?", "artifact_size = ?"])
             values.extend([str(artifact), artifact_hash, artifact_size])
         values.extend([job_type, job_id, stage, unit_key, StageStatus.RUNNING.value, owner])
         with self._session() as conn:
             cursor = conn.execute(
                 f"""
                 UPDATE job_stages
-                SET {', '.join(updates)}
+                SET {", ".join(updates)}
                 WHERE job_type = ? AND job_id = ? AND stage = ? AND unit_key = ?
                   AND status = ? AND lease_owner = ?
                   AND lease_expires_at IS NOT NULL AND lease_expires_at > ?
@@ -595,9 +583,7 @@ class StageStore:
             )
             if cursor.rowcount != 1:
                 raise StageOwnershipError("Stage ownership was lost before completion.")
-        record = self.get(
-            job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key
-        )
+        record = self.get(job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key)
         if record is None:  # pragma: no cover - defensive
             raise StageError("Stage disappeared after completion.")
         return record
@@ -644,9 +630,7 @@ class StageStore:
             )
             if cursor.rowcount != 1:
                 raise StageOwnershipError("Stage ownership was lost before failure update.")
-        record = self.get(
-            job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key
-        )
+        record = self.get(job_type=job_type, job_id=job_id, stage=stage, unit_key=unit_key)
         if record is None:  # pragma: no cover - defensive
             raise StageError("Stage disappeared after failure update.")
         return record

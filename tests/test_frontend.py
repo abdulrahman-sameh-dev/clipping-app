@@ -82,7 +82,7 @@ def test_frontend_includes_clip_detail_trash_metadata_and_delete_flows():
     assert "function trashView" in app
     assert 'route.name === "clip"' in app
     assert "payload.hashtags.split" in app
-    assert "data-action=\"delete-clip\"" in app
+    assert 'data-action="delete-clip"' in app
     assert "data-select-trash" in app
 
     for endpoint in [

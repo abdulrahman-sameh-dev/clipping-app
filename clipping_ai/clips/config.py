@@ -68,9 +68,7 @@ def _default_qualities() -> dict[str, ClipQualityProfile]:
         ClipQuality.STANDARD.value: ClipQualityProfile(
             crf=23, preset="medium", audio_bitrate="192k"
         ),
-        ClipQuality.HIGH.value: ClipQualityProfile(
-            crf=18, preset="slow", audio_bitrate="256k"
-        ),
+        ClipQuality.HIGH.value: ClipQualityProfile(crf=18, preset="slow", audio_bitrate="256k"),
     }
 
 

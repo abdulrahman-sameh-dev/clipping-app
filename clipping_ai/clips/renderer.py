@@ -155,9 +155,7 @@ def _effect_filters(job: ClipJob, effects: tuple[Effect, ...], config: ClipConfi
         terms = ["1"]
         for effect in zoom_effects:
             duration = max(0.25, effect.duration)
-            progress = (
-                f"min(1,max(0,(on/{job.fps:g}-{effect.start:.3f})/{duration:.3f}))"
-            )
+            progress = f"min(1,max(0,(on/{job.fps:g}-{effect.start:.3f})/{duration:.3f}))"
             eased = f"({progress}*{progress}*(3-2*{progress}))"
             terms.append(f"{effect.intensity:.4f}*{eased}")
         for effect in punch_effects:
@@ -189,9 +187,7 @@ def _effect_filters(job: ClipJob, effects: tuple[Effect, ...], config: ClipConfi
     if fade_in:
         filters.append(f"fade=t=in:st=0:d={transition:g}")
     if fade_out:
-        filters.append(
-            f"fade=t=out:st={max(0.0, job.duration - transition):.3f}:d={transition:g}"
-        )
+        filters.append(f"fade=t=out:st={max(0.0, job.duration - transition):.3f}:d={transition:g}")
     return filters
 
 
@@ -216,14 +212,12 @@ def build_filter_graph(
                 retryable=False,
             )
         graph += (
-            f";[{label}]ass=filename={job.caption_path.name}:"
-            f"shaping={config.caption_shaping}[vcap]"
+            f";[{label}]ass=filename={job.caption_path.name}:shaping={config.caption_shaping}[vcap]"
         )
         label = "vcap"
     if overlay_path is not None:
         graph += (
-            f";[{label}]ass=filename={overlay_path.name}:"
-            f"shaping={config.caption_shaping}[vover]"
+            f";[{label}]ass=filename={overlay_path.name}:shaping={config.caption_shaping}[vover]"
         )
         label = "vover"
     graph += f";[{label}]null[vout]"
@@ -364,8 +358,7 @@ def render_clip(
     if info.duration > 0 and job.end_time > info.duration + 0.05:
         raise AIError(
             ErrorCategory.INVALID_REQUEST,
-            f"Clip end ({job.end_time:.2f}s) exceeds source duration "
-            f"({info.duration:.2f}s).",
+            f"Clip end ({job.end_time:.2f}s) exceeds source duration ({info.duration:.2f}s).",
             retryable=False,
         )
 
@@ -480,8 +473,7 @@ def render_clip(
         if output_info.duration + 0.75 < job.duration:
             raise AIError(
                 ErrorCategory.INTERNAL_ERROR,
-                f"Rendered clip is too short ({output_info.duration:.2f}s of "
-                f"{job.duration:.2f}s).",
+                f"Rendered clip is too short ({output_info.duration:.2f}s of {job.duration:.2f}s).",
                 retryable=True,
             )
     except Exception:

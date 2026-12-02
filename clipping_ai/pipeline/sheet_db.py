@@ -331,22 +331,28 @@ def push_clips(db: SheetDB, clips: list[dict[str, Any]]) -> int:
 
 
 def push_queue_status(db: SheetDB, items: list[dict[str, Any]]) -> int:
-    """Write status, clip ids, publish time, YouTube link and check result back to Queue rows
-    whose link is the same video as `item["url"]`. Items that are not in the sheet are skipped."""
+    """Write the tool's columns of Queue rows whose link is the same video as `item["url"]`.
+
+    Only the keys present in an item are written (status, clip_ids, publish_at, youtube_url,
+    check_result), one cell each, so other columns and values the owner typed are never
+    overwritten. Items that are not in the sheet are skipped."""
     header = TABS["Queue"]
+    writable = header[header.index("status") :]
     existing = db.values("Queue")
-    first, last = header.index("status"), header.index("check_result")
     by_key = {
         canonical_key(row[0]): n
         for n, row in enumerate(existing, start=1)
         if n > 1 and row and row[0].strip()
     }
-    updates = []
+    updates: list[tuple[str, list[list[Any]]]] = []
+    matched = 0
     for item in items:
         row_no = by_key.get(canonical_key(item["url"]))
         if not row_no:
             continue
-        values = [item.get(name, "") for name in header[first : last + 1]]
-        updates.append((f"Queue!{_col(first)}{row_no}:{_col(last)}{row_no}", [values]))
+        matched += 1
+        for name in writable:
+            if name in item:
+                updates.append((f"Queue!{_col(header.index(name))}{row_no}", [[item[name]]]))
     db.update_cells(updates)
-    return len(updates)
+    return matched

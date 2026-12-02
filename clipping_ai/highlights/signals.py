@@ -218,9 +218,7 @@ def analyze_motion(
     if shutil.which(ffmpeg_binary) is None:
         return [], f"'{ffmpeg_binary}' is not installed; motion activity was not analysed."
     filter_value = (
-        f"fps={config.motion_fps:g},"
-        f"scale={config.motion_scale_width}:-2,"
-        "signalstats,metadata=print"
+        f"fps={config.motion_fps:g},scale={config.motion_scale_width}:-2,signalstats,metadata=print"
     )
     command = [
         ffmpeg_binary,

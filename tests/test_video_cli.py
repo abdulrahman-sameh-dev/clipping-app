@@ -35,7 +35,9 @@ def make_job(job_id: str = "a" * 32, status: JobStatus = JobStatus.READY) -> Vid
             video_streams=[
                 VideoStreamInfo(index=0, codec_name="mpeg4", width=160, height=120, fps=10.0)
             ],
-            audio_streams=[AudioStreamInfo(index=1, codec_name="aac", sample_rate=44100, channels=1)],
+            audio_streams=[
+                AudioStreamInfo(index=1, codec_name="aac", sample_rate=44100, channels=1)
+            ],
         ),
         audio_path="/tmp/opencode/audio.flac",
         status=status,

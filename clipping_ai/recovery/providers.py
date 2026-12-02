@@ -174,9 +174,7 @@ class ProviderRuntimeStore:
     ) -> None:
         now_iso = _now_iso()
         retry_after_at = (
-            time.time() + max(0.0, retry_after_seconds)
-            if retry_after_seconds is not None
-            else None
+            time.time() + max(0.0, retry_after_seconds) if retry_after_seconds is not None else None
         )
         with self._session() as conn:
             conn.execute(

@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 from clipping_ai.analysis.service import AnalysisService
+from clipping_ai.api.token_auth import install_token_auth
 from clipping_ai.clips.models import ClipFit, ClipFormat, ClipQuality, ClipRange, ClipStatus
 from clipping_ai.clips.service import ClipService
 from clipping_ai.clips.worker import ClipWorker
@@ -291,6 +292,8 @@ def create_app(
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["*"],
     )
+
+    install_token_auth(app)  # no-op unless CLIPPING_AI_API_TOKEN is set
 
     @app.exception_handler(AIError)
     async def ai_error_handler(_: Request, exc: AIError) -> JSONResponse:

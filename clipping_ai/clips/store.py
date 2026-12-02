@@ -167,9 +167,7 @@ class ClipJobStore:
 
     @staticmethod
     def _migrate(conn: sqlite3.Connection) -> None:
-        existing = {
-            row["name"] for row in conn.execute("PRAGMA table_info(clip_jobs)").fetchall()
-        }
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(clip_jobs)").fetchall()}
         for column, column_type in _ADDED_COLUMNS.items():
             if column not in existing:
                 conn.execute(f"ALTER TABLE clip_jobs ADD COLUMN {column} {column_type}")
@@ -253,9 +251,7 @@ class ClipJobStore:
             visual_settings=visual_settings,
             metadata_language=row["metadata_language"],
             metadata_status=(
-                ClipMetadataStatus(row["metadata_status"])
-                if row["metadata_status"]
-                else None
+                ClipMetadataStatus(row["metadata_status"]) if row["metadata_status"] else None
             ),
             metadata_error=row["metadata_error"],
             metadata_provider=row["metadata_provider"],
@@ -340,9 +336,7 @@ class ClipJobStore:
             )
         return self.require(job.id)
 
-    def create_idempotent(
-        self, *, idempotency_key: str, **fields: Any
-    ) -> tuple[ClipJob, bool]:
+    def create_idempotent(self, *, idempotency_key: str, **fields: Any) -> tuple[ClipJob, bool]:
         """Create a clip job once for a stable request fingerprint."""
         now = _now()
         fields.setdefault("created_at", now)
@@ -715,9 +709,7 @@ class ClipJobStore:
     def count(self, *, deleted: bool = False) -> int:
         clause = "deleted_at IS NOT NULL" if deleted else "deleted_at IS NULL"
         with self._session() as conn:
-            row = conn.execute(
-                f"SELECT COUNT(*) AS n FROM clip_jobs WHERE {clause}"
-            ).fetchone()
+            row = conn.execute(f"SELECT COUNT(*) AS n FROM clip_jobs WHERE {clause}").fetchone()
         return int(row["n"]) if row else 0
 
     def pending_metadata_source_ids(self, *, limit: int = 500) -> builtins.list[str]:
@@ -739,12 +731,8 @@ class ClipJobStore:
             ).fetchall()
         return [row["source_job_id"] for row in rows]
 
-    def counts_by_source(
-        self, source_ids: Sequence[str]
-    ) -> dict[str, dict[str, int]]:
-        counts = {
-            source_id: {"total": 0, "published": 0} for source_id in set(source_ids)
-        }
+    def counts_by_source(self, source_ids: Sequence[str]) -> dict[str, dict[str, int]]:
+        counts = {source_id: {"total": 0, "published": 0} for source_id in set(source_ids)}
         if not counts:
             return counts
         ids = list(counts)

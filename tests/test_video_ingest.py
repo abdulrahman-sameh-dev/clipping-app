@@ -35,7 +35,9 @@ def test_filename_and_extension_validation():
 
 def test_url_validation_and_redaction():
     config = VideoConfig()
-    assert validate_url(" https://example.com/watch?v=1 ", config) == "https://example.com/watch?v=1"
+    assert (
+        validate_url(" https://example.com/watch?v=1 ", config) == "https://example.com/watch?v=1"
+    )
     with pytest.raises(AIError):
         validate_url("file:///etc/passwd", config)
     with pytest.raises(AIError):

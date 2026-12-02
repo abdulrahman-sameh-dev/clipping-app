@@ -153,7 +153,9 @@ def missing_key(provider: str, env_var: str, *, model: str | None = None) -> AIE
     )
 
 
-def policy_violation(message: str, *, provider: str | None = None, model: str | None = None) -> AIError:
+def policy_violation(
+    message: str, *, provider: str | None = None, model: str | None = None
+) -> AIError:
     return AIError(
         ErrorCategory.POLICY_VIOLATION,
         message,
@@ -163,7 +165,9 @@ def policy_violation(message: str, *, provider: str | None = None, model: str | 
     )
 
 
-def quota_exhausted(provider: str, model: str | None, message: str, *, details: dict[str, Any] | None = None) -> AIError:
+def quota_exhausted(
+    provider: str, model: str | None, message: str, *, details: dict[str, Any] | None = None
+) -> AIError:
     return AIError(
         ErrorCategory.FREE_QUOTA_EXHAUSTED,
         message,

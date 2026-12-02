@@ -53,9 +53,7 @@ def reserve_idempotency(
 
 
 def release_idempotency(conn: sqlite3.Connection, *, scope: str, key: str) -> None:
-    conn.execute(
-        "DELETE FROM idempotency_keys WHERE scope = ? AND key = ?", (scope, key)
-    )
+    conn.execute("DELETE FROM idempotency_keys WHERE scope = ? AND key = ?", (scope, key))
 
 
 @dataclass(frozen=True)

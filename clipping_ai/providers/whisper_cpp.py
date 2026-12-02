@@ -119,8 +119,7 @@ class WhisperCppProvider(BaseSpeechProvider):
                 provider=self.provider_id,
                 model=None,
                 message=(
-                    "whisper.cpp model_path is not set. Set it to an existing "
-                    "GGML/GGUF model file."
+                    "whisper.cpp model_path is not set. Set it to an existing GGML/GGUF model file."
                 ),
                 details={
                     **details,

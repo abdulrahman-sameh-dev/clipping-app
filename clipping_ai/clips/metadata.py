@@ -123,9 +123,7 @@ def _detect_language(text: str, fallback: str) -> str:
     return "und"
 
 
-def _local_metadata(
-    payload: dict[str, Any], config: ClipConfig
-) -> tuple[str, str, list[str], str]:
+def _local_metadata(payload: dict[str, Any], config: ClipConfig) -> tuple[str, str, list[str], str]:
     text = str(payload.get("transcript") or "").strip()
     highlight = payload.get("highlight") or {}
     source_title = str(payload.get("source_title") or "").strip()
@@ -311,9 +309,7 @@ class ClipMetadataService:
             "end_time": round(job.end_time, 3),
             "language": language,
             "source_title": source.display_title() if source is not None else None,
-            "source_language": (
-                transcript.language if transcript is not None else None
-            ),
+            "source_language": (transcript.language if transcript is not None else None),
             "highlight": (
                 {
                     "title": highlight.title,
@@ -537,8 +533,7 @@ class ClipMetadataService:
         selected = [
             job
             for job in jobs
-            if job.deleted_at is None
-            and (force or job.metadata_status in eligible_statuses)
+            if job.deleted_at is None and (force or job.metadata_status in eligible_statuses)
         ]
         if not selected:
             return []
@@ -590,9 +585,7 @@ class ClipMetadataService:
             self.store.update(entry.job.id, metadata_status=ClipMetadataStatus.PENDING)
         text = " ".join(entry.text for entry in entries)[:12000]
         context = "\n".join(
-            f"Clip {entry.job.id}: {entry.context}"
-            for entry in entries
-            if entry.context
+            f"Clip {entry.job.id}: {entry.context}" for entry in entries if entry.context
         )
         try:
             result = self.manager.analyze(
@@ -727,9 +720,7 @@ class ClipMetadataService:
                 retryable=False,
             )
         clean_description = description.strip()
-        resolved_language = (
-            (language or job.metadata_language or "und").strip() or "und"
-        )
+        resolved_language = (language or job.metadata_language or "und").strip() or "und"
         normalised = _normalise_hashtags(
             hashtags or [],
             title=clean_title,

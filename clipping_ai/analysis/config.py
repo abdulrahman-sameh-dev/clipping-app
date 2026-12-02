@@ -84,9 +84,7 @@ class HighlightSettings(BaseModel):
     def _sane_ranges(self) -> HighlightSettings:
         if self.min_clip_seconds > self.max_clip_seconds:
             raise ValueError("min_clip_seconds must be <= max_clip_seconds")
-        if (self.target_clip_seconds_min is None) != (
-            self.target_clip_seconds_max is None
-        ):
+        if (self.target_clip_seconds_min is None) != (self.target_clip_seconds_max is None):
             raise ValueError(
                 "target_clip_seconds_min and target_clip_seconds_max must be set together"
             )
@@ -95,9 +93,7 @@ class HighlightSettings(BaseModel):
             and self.target_clip_seconds_max is not None
             and self.target_clip_seconds_min > self.target_clip_seconds_max
         ):
-            raise ValueError(
-                "target_clip_seconds_min must be <= target_clip_seconds_max"
-            )
+            raise ValueError("target_clip_seconds_min must be <= target_clip_seconds_max")
         if self.candidate_stride_seconds > self.candidate_window_seconds:
             raise ValueError("candidate_stride_seconds must be <= candidate_window_seconds")
         if self.semantic_merge_gap_seconds > self.semantic_bridge_gap_seconds:

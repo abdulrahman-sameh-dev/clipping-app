@@ -173,7 +173,9 @@ def parse_and_validate(text: str, schema: type[BaseModel]) -> BaseModel:
         ) from exc
 
 
-def response_format_for(schema: type[BaseModel] | None, supports_json: bool) -> dict[str, Any] | None:
+def response_format_for(
+    schema: type[BaseModel] | None, supports_json: bool
+) -> dict[str, Any] | None:
     if schema is None or not supports_json:
         return None
     return {"type": "json_object"}

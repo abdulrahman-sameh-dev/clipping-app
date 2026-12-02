@@ -189,8 +189,7 @@ def test_process_completes_all_durable_stages_and_reuses_valid_artifacts(tmp_pat
         STAGE_FINALIZE,
     }
     assert all(
-        record.status == StageStatus.DONE
-        for record in _stages(stage_store, clip.id).values()
+        record.status == StageStatus.DONE for record in _stages(stage_store, clip.id).values()
     )
 
     original = _stages(stage_store, clip.id)
@@ -246,7 +245,9 @@ def test_crash_after_output_validation_before_publication_publishes_staged_outpu
     interrupted = clips.process(clip.id)
     assert interrupted.status == ClipStatus.FAILED
     assert staging.is_file()
-    assert not (clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4").is_file()
+    assert not (
+        clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4"
+    ).is_file()
 
     monkeypatch.undo()
     success_calls = _patch_render(monkeypatch)
@@ -258,7 +259,9 @@ def test_crash_after_output_validation_before_publication_publishes_staged_outpu
     assert resumed.output_path is not None and resumed.output_path.is_file()
 
 
-def test_crash_after_replace_before_stage_completion_completes_from_final_file(tmp_path, monkeypatch):
+def test_crash_after_replace_before_stage_completion_completes_from_final_file(
+    tmp_path, monkeypatch
+):
     _, clips, clip, _, stage_store = _build(tmp_path)
     _patch_render(monkeypatch)
     staging = output_staging_path(clips.clip_dir(clip.id), clip)
@@ -287,7 +290,9 @@ def test_crash_after_replace_before_stage_completion_completes_from_final_file(t
     assert resumed.output_path == final
 
 
-def test_crash_after_publication_before_mark_ready_finalizes_without_rendering(tmp_path, monkeypatch):
+def test_crash_after_publication_before_mark_ready_finalizes_without_rendering(
+    tmp_path, monkeypatch
+):
     _, clips, clip, _, _ = _build(tmp_path)
     calls = _patch_render(monkeypatch)
     real_mark_ready = clips.store.mark_ready
@@ -325,8 +330,7 @@ def test_corrupt_final_output_resets_output_downstream_and_rerenders(tmp_path, m
     assert resumed.output_path is not None
     assert resumed.output_path.read_bytes() == b"video-2"
     assert all(
-        record.status == StageStatus.DONE
-        for record in _stages(stage_store, clip.id).values()
+        record.status == StageStatus.DONE for record in _stages(stage_store, clip.id).values()
     )
 
 
@@ -438,7 +442,9 @@ def test_lease_loss_during_ffmpeg_prevents_publication(tmp_path, monkeypatch):
     failed = clips.process(clip.id)
     assert failed.status == ClipStatus.FAILED
     assert lost
-    assert not (clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4").exists()
+    assert not (
+        clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4"
+    ).exists()
 
 
 def test_cancellation_during_render_marks_cancelled_without_ready_output(tmp_path, monkeypatch):
@@ -455,7 +461,9 @@ def test_cancellation_during_render_marks_cancelled_without_ready_output(tmp_pat
     monkeypatch.setattr("clipping_ai.clips.recovery.render_clip", fake_render)
     result = clips.process(clip.id)
     assert result.status == ClipStatus.CANCELLED
-    assert not (clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4").exists()
+    assert not (
+        clips.clip_dir(clip.id) / f"clip_{clip.format.value}_{clip.quality.value}.mp4"
+    ).exists()
 
 
 @pytest.mark.parametrize("keep_failed_artifacts", [False, True])
@@ -495,8 +503,7 @@ def test_clip_worker_uses_durable_service_and_ready_clip_download(tmp_path, monk
     claimed = worker.run_once()
     assert claimed is not None and claimed.status == ClipStatus.READY
     assert all(
-        record.status == StageStatus.DONE
-        for record in _stages(stage_store, clip.id).values()
+        record.status == StageStatus.DONE for record in _stages(stage_store, clip.id).values()
     )
 
     app = create_app(
