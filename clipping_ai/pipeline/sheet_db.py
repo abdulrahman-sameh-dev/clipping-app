@@ -56,6 +56,12 @@ def _bad(message: str) -> AIError:
     return AIError(ErrorCategory.INVALID_REQUEST, message, provider="sheet", retryable=False)
 
 
+# Two files with a hard boundary. LINKS: what goes IN (candidate links, allowed sources, and the
+# control switches Instinct writes). ANALYTICS: what comes OUT (clip states, numbers, events).
+LINKS_TABS = ("Queue", "Sources", "Settings")
+ANALYTICS_TABS = ("Clips", "Analytics", "Channel", "Events")
+
+
 class SheetDB:
     """Thin client for one spreadsheet. `token_provider` returns a fresh access token."""
 
@@ -65,7 +71,9 @@ class SheetDB:
         token_provider: Callable[[], str],
         *,
         http: httpx.Client | None = None,
+        tabs: tuple[str, ...] | None = None,
     ) -> None:
+        self.expected_tabs = tuple(tabs) if tabs else tuple(TABS)
         self.sheet_id, _ = sheet_ref(sheet_url)
         self._token_provider = token_provider
         self._http = http
@@ -166,7 +174,7 @@ class SheetDB:
         """Missing tabs or changed headers. Empty list means the sheet matches the layout."""
         problems: list[str] = []
         present = self.tabs()
-        for tab, header in TABS.items():
+        for tab, header in ((t, TABS[t]) for t in self.expected_tabs):
             if tab not in present:
                 problems.append(f"Missing tab: {tab}")
                 continue

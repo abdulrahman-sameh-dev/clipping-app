@@ -25,7 +25,8 @@ from clipping_ai.youtube.config import YouTubeSettings
 class DbBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    sheet_url: str = Field(min_length=1, max_length=2000)
+    sheet_url: str = Field(min_length=1, max_length=2000)  # the LINKS file
+    analytics_sheet_url: str | None = Field(default=None, max_length=2000)  # the ANALYTICS file
 
 
 class StopBody(BaseModel):
@@ -40,11 +41,15 @@ def make_db(
     yt: YouTubeSettings,
     token_provider: Callable[[str], Callable[[], str]],
     http_client: httpx.Client | None,
-) -> sheet_db.SheetDB:
+) -> tuple[sheet_db.SheetDB, sheet_db.SheetDB]:
+    """(links file, analytics file). With no separate analytics link both are the same file, so
+    the old single-sheet setup keeps working, but each side only touches its own tabs."""
     url = store.db_sheet_url()
     if not url:
         raise AIError(
-            ErrorCategory.INVALID_REQUEST, "Save the Clipping DB sheet link first.", retryable=False
+            ErrorCategory.INVALID_REQUEST,
+            "Save the Clipping links sheet link first.",
+            retryable=False,
         )
     if not google.is_authorised(settings.data_dir, "sheets_write", google.DEFAULT_CHANNEL, yt):
         raise AIError(
@@ -54,26 +59,31 @@ def make_db(
             provider="google",
             retryable=False,
         )
-    return sheet_db.SheetDB(url, token_provider("sheets_write"), http=http_client)
+    provider = token_provider("sheets_write")
+    links = sheet_db.SheetDB(url, provider, http=http_client, tabs=sheet_db.LINKS_TABS)
+    other = store.analytics_sheet_url() or url
+    analytics = sheet_db.SheetDB(other, provider, http=http_client, tabs=sheet_db.ANALYTICS_TABS)
+    return links, analytics
 
 
 def push_all(
     store: PipelineStore,
-    db: sheet_db.SheetDB,
+    db: tuple[sheet_db.SheetDB, sheet_db.SheetDB],
     *,
     clip_rows: list[dict[str, Any]],
     queue_items: list[dict[str, Any]],
 ) -> dict[str, int]:
     """Copy everything pending to the sheet. Each part is independent: one failing part is
     logged locally and reported, and the others still run."""
+    links, analytics = db
     counts: dict[str, int] = {}
     errors: dict[str, str] = {}
     parts: dict[str, Callable[[], int]] = {
-        "events": lambda: sheet_db.push_events(store, db),
-        "analytics": lambda: sheet_db.push_history(store, db),
-        "channel": lambda: sheet_db.push_channel_stats(store, db),
-        "clips": lambda: sheet_db.push_clips(db, clip_rows),
-        "queue": lambda: sheet_db.push_queue_status(db, queue_items),
+        "events": lambda: sheet_db.push_events(store, analytics),
+        "analytics": lambda: sheet_db.push_history(store, analytics),
+        "channel": lambda: sheet_db.push_channel_stats(store, analytics),
+        "clips": lambda: sheet_db.push_clips(analytics, clip_rows),
+        "queue": lambda: sheet_db.push_queue_status(links, queue_items),
     }
     for name, run in parts.items():
         try:
@@ -101,6 +111,7 @@ def register_db_routes(
         url = store.db_sheet_url()
         out: dict[str, Any] = {
             "sheet_url": url or None,
+            "analytics_sheet_url": store.analytics_sheet_url() or None,
             "write_connected": google.is_authorised(
                 settings.data_dir, "sheets_write", google.DEFAULT_CHANNEL, yt
             ),
@@ -108,9 +119,12 @@ def register_db_routes(
             "recent_events": store.recent_events(20),
         }
         if check and url:
-            db = make_db(store, settings, yt, token_provider, http_client)
-            remote = sheet_db.read_settings(db)
-            out["layout_problems"] = db.layout_problems()
+            links, analytics = make_db(store, settings, yt, token_provider, http_client)
+            remote = sheet_db.read_settings(links)
+            out["layout_problems"] = {
+                "links": links.layout_problems(),
+                "analytics": analytics.layout_problems(),
+            }
             out["remote"] = {
                 "ok": remote.ok,
                 "reason": remote.reason,
@@ -129,6 +143,9 @@ def register_db_routes(
     @app.put("/api/pipeline/db")
     def db_set(body: DbBody) -> dict[str, Any]:
         google.sheet_ref(body.sheet_url)  # validates host and shape
+        if body.analytics_sheet_url:
+            google.sheet_ref(body.analytics_sheet_url)
+            store.set_analytics_sheet_url(body.analytics_sheet_url.strip())
         store.set_db_sheet_url(body.sheet_url.strip())
         store.log_event("info", "db_sheet_set")
         return state(False)

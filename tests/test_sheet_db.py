@@ -185,3 +185,18 @@ def test_google_error_names_the_reason():
     error = _google_error(response, "analytics")
     assert isinstance(error, AIError)
     assert "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in error.message
+
+
+def test_links_and_analytics_boundary():
+    assert set(sheet_db.LINKS_TABS) | set(sheet_db.ANALYTICS_TABS) == set(sheet_db.TABS)
+    assert not set(sheet_db.LINKS_TABS) & set(sheet_db.ANALYTICS_TABS)
+    fake = FakeSheets({"Queue": [list(sheet_db.TABS["Queue"])]})
+    links = SheetDB(
+        URL,
+        lambda: "tok",
+        http=httpx.Client(transport=httpx.MockTransport(fake.handler)),
+        tabs=sheet_db.LINKS_TABS,
+    )
+    problems = links.layout_problems()
+    assert any("Sources" in p for p in problems)
+    assert not any("Clips" in p or "Events" in p for p in problems)

@@ -117,6 +117,7 @@ DEFAULT_SETTINGS = {
     "publish_minute": "0",
     "per_day": "1",
     "db_sheet_url": "",
+    "analytics_sheet_url": "",
     "local_stop": "0",
 }
 
@@ -570,6 +571,13 @@ class PipelineStore:
             conn.executemany(
                 "UPDATE channel_stats SET synced = 1 WHERE day = ? AND channel_id = ?", keys
             )
+
+    def analytics_sheet_url(self) -> str:
+        """The separate analytics file; empty means analytics shares the links file."""
+        return self.get_setting("analytics_sheet_url")
+
+    def set_analytics_sheet_url(self, url: str | None) -> None:
+        self.set_setting("analytics_sheet_url", url or "")
 
     def db_sheet_url(self) -> str:
         """The shared "Clipping DB" sheet (events, analytics, clip states, remote settings)."""
